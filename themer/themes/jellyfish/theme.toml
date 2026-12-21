@@ -1,0 +1,39 @@
+name = "Jellyfish"
+tagline = "Glowing ASCII bells in the deep"
+order = 28
+wallpaper = "wallpaper.jpg"
+live = "live.mp4"
+[colors]
+bg = "#060818"
+surface = "#0a0d22"
+surface2 = "#151a3c"
+border = "#2f3570"
+fg = "#e6e4fc"
+dim = "#aeb0dc"
+muted = "#6d70a6"
+accent = "#b586ff"
+accent2 = "#ff5fc4"
+red = "#ff6f9c"
+green = "#6fe0c2"
+yellow = "#f2cf8a"
+blue = "#6f9dff"
+magenta = "#ff5fc4"
+cyan = "#66d2f5"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#b586ff", "#ff5fc4"]
+rounding = 18
+shadow_range = 24
+shadow = "03041099"
+blur = 9
+[bar]
+height = 36
+margin = [10, 14]
+workspaces = { default = "~", active = "*", urgent = "*" }
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "purple"
+icons = "Papirus-Dark"

@@ -1,0 +1,39 @@
+name = "Golden Tree"
+tagline = "An ASCII tree shedding gold"
+order = 30
+wallpaper = "wallpaper.jpg"
+live = "live.mp4"
+[colors]
+bg = "#0a0804"
+surface = "#0f0c06"
+surface2 = "#211a0d"
+border = "#4e3d1d"
+fg = "#f6ead0"
+dim = "#c6b387"
+muted = "#85744f"
+accent = "#f0bd5c"
+accent2 = "#fbe3a4"
+red = "#e98660"
+green = "#b5bf6b"
+yellow = "#f0bd5c"
+blue = "#9db4c0"
+magenta = "#d9a08a"
+cyan = "#b9c79a"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#f0bd5c", "#7a5a22"]
+rounding = 6
+shadow_range = 24
+shadow = "00000099"
+blur = 9
+[bar]
+height = 36
+margin = [0, 0]
+workspaces = { default = ",", active = "Y", urgent = "Y" }
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "yellow"
+icons = "Papirus-Dark"

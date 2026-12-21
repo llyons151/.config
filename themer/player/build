@@ -1,0 +1,13 @@
+#!/bin/sh
+# build OUTPUT: compiles the small live wallpaper player (needs gcc, wayland-protocols, ffmpeg)
+set -e
+here=$(dirname "$(readlink -f "$0")"); out=$1; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+wp=$(pkg-config --variable=pkgdatadir wayland-protocols)
+gen() { wayland-scanner client-header "$1" "$tmp/$2.h"; wayland-scanner private-code "$1" "$tmp/$2.c"; }
+gen "$here/wlr-layer-shell-unstable-v1.xml" layer
+gen "$wp/stable/linux-dmabuf/linux-dmabuf-v1.xml" dmabuf
+gen "$wp/stable/viewporter/viewporter.xml" viewporter
+gen "$wp/stable/xdg-shell/xdg-shell.xml" xdg
+cc -O2 -Wall -Wextra -Wno-unused-parameter -I"$tmp" -o "$tmp/player" "$here/player.c" "$tmp/layer.c" "$tmp/dmabuf.c" "$tmp/viewporter.c" "$tmp/xdg.c" \
+   $(pkg-config --cflags --libs wayland-client libavfilter libavformat libavcodec libavutil libdrm)
+mkdir -p "$(dirname "$out")"; mv "$tmp/player" "$out"

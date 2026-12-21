@@ -1,0 +1,11 @@
+
+/* two fish: red on the left, blue on the right */
+.modules-left, .modules-center, .modules-right { background-color: alpha(@bg, 0.80); border-radius: 19px; padding: 0 9px; border: 1px solid @border; }
+.modules-left { border-color: alpha(@accent, 0.65); }
+.modules-right { border-color: alpha(@accent2, 0.65); }
+#workspaces button { padding: 0 8px; min-width: 0.7rem; }
+#workspaces button label { font-size: 14px; font-weight: 800; color: @muted; }
+#workspaces button.active label { color: @accent; font-size: 17px; }
+#clock.simpleclock { color: @fg; font-weight: 800; }
+#mpris, #mpris.playing { color: @accent; } #memory { color: @green; } #pulseaudio { color: @accent2; } #battery { color: @cyan; } #clock { color: @accent2; }
+tooltip { border-radius: 10px; border-color: @accent; }

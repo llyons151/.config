@@ -1,0 +1,39 @@
+name = "Koi Pond"
+tagline = "ASCII koi circling in dark water"
+order = 26
+wallpaper = "wallpaper.jpg"
+live = "live.mp4"
+[colors]
+bg = "#050d10"
+surface = "#081317"
+surface2 = "#10252b"
+border = "#1f4a4c"
+fg = "#dcecf2"
+dim = "#9fbcc6"
+muted = "#5f8088"
+accent = "#f4606a"
+accent2 = "#7db8f5"
+red = "#f4606a"
+green = "#45c79a"
+yellow = "#f2c879"
+blue = "#7db8f5"
+magenta = "#ec86bd"
+cyan = "#4fc7c0"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#f4606a", "#7db8f5"]
+rounding = 14
+shadow_range = 24
+shadow = "02060899"
+blur = 9
+[bar]
+height = 36
+margin = [10, 14]
+workspaces = { default = "o", active = "@", urgent = "@" }
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "red"
+icons = "Papirus-Dark"

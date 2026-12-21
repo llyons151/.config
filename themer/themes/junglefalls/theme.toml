@@ -1,0 +1,39 @@
+name = "Jungle Falls"
+tagline = "Waterfall, rainbow and macaws"
+order = 32
+wallpaper = "wallpaper.jpg"
+live = "live.mp4"
+[colors]
+bg = "#07130d"
+surface = "#0a1a11"
+surface2 = "#143021"
+border = "#2b5a3d"
+fg = "#e6f4e2"
+dim = "#a9c9ae"
+muted = "#688a72"
+accent = "#8fd14f"
+accent2 = "#5fd0c0"
+red = "#f0644f"
+green = "#8fd14f"
+yellow = "#f2c45a"
+blue = "#6cb8e6"
+magenta = "#dc9ac0"
+cyan = "#5fd0c0"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#8fd14f", "#5fd0c0"]
+rounding = 12
+shadow_range = 24
+shadow = "03080599"
+blur = 9
+[bar]
+height = 36
+margin = [10, 14]
+workspaces = { default = ".", active = "A", urgent = "A" }
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "green"
+icons = "Papirus-Dark"

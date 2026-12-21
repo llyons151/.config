@@ -1,0 +1,39 @@
+name = "Aurora Fjord"
+tagline = "Green curtains over a red cabin"
+order = 33
+wallpaper = "wallpaper.jpg"
+live = "live.mp4"
+[colors]
+bg = "#050a12"
+surface = "#080f19"
+surface2 = "#11202b"
+border = "#25485a"
+fg = "#e2f2ee"
+dim = "#a5c0c2"
+muted = "#64838c"
+accent = "#4fe08a"
+accent2 = "#b79cf0"
+red = "#ee7466"
+green = "#4fe08a"
+yellow = "#f2b457"
+blue = "#84b4e4"
+magenta = "#b79cf0"
+cyan = "#57d3c0"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#4fe08a", "#7a5fc0"]
+rounding = 12
+shadow_range = 24
+shadow = "02040899"
+blur = 9
+[bar]
+height = 36
+margin = [10, 14]
+workspaces = { default = "^", active = "M", urgent = "M" }
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "green"
+icons = "Papirus-Dark"

@@ -1,10 +1,21 @@
 #!/bin/bash
-# Download the theme wallpapers listed in wallpapers.tsv (skips ones already here). Needs curl and ImageMagick.
+# Download the theme wallpapers listed in wallpapers.tsv (skips ones already here). Needs curl, ImageMagick and ffmpeg.
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 fail=0
-while IFS=$'\t' read -r theme file url; do
+while IFS=$'\t' read -r theme file url crop; do
   out="themes/$theme/$file"
   [ -s "$out" ] && continue
+  if [[ $file == *.mp4 ]]; then  # a live wallpaper: keep the video, and its first frame as the still picture
+    if curl -fsSL -m 300 "$url" -o "$out.part" &&
+       if [[ $crop ]]; then ffmpeg -v error -y -i "$out.part" -vf "$crop" -an -c:v libx264 -crf 19 -pix_fmt yuv420p "$out" </dev/null
+       else mv "$out.part" "$out"; fi &&
+       ffmpeg -v error -y -i "$out" -frames:v 1 -vf 'crop=iw:iw*9/16' -q:v 2 "themes/$theme/wallpaper.jpg" </dev/null; then
+      rm -f "$out.part"; echo "ok   $theme"
+    else
+      rm -f "$out.part"; echo "FAIL $theme  $url"; fail=1
+    fi
+    continue
+  fi
   tmp=$(mktemp)
   if curl -fsSL -m 120 "$url" -o "$tmp" && magick "$tmp[0]" -resize '3840x>' -quality 95 "$out" && [ -s "$out" ]; then
     echo "ok   $theme"

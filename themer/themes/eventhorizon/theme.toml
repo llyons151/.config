@@ -1,0 +1,39 @@
+name = "Event Horizon"
+tagline = "ASCII light round a black hole"
+order = 29
+wallpaper = "wallpaper.jpg"
+live = "live.mp4"
+[colors]
+bg = "#07070d"
+surface = "#0b0b13"
+surface2 = "#191824"
+border = "#3a3448"
+fg = "#f4e9dc"
+dim = "#bfb2a8"
+muted = "#7d7482"
+accent = "#ff9d3f"
+accent2 = "#6b9bff"
+red = "#ff5f73"
+green = "#8fcf9a"
+yellow = "#ffc765"
+blue = "#6b9bff"
+magenta = "#ff6f93"
+cyan = "#7cc5e0"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#ff9d3f", "#ff5f73", "#6b9bff"]
+rounding = 22
+shadow_range = 24
+shadow = "02020699"
+blur = 9
+[bar]
+height = 36
+margin = [10, 14]
+workspaces = { default = "-", active = "O", urgent = "O" }
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "orange"
+icons = "Papirus-Dark"

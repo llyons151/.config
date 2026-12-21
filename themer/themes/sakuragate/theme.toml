@@ -1,0 +1,39 @@
+name = "Sakura Gate"
+tagline = "Petals falling through an ASCII sun"
+order = 27
+wallpaper = "wallpaper.jpg"
+live = "live.mp4"
+[colors]
+bg = "#12040a"
+surface = "#18070e"
+surface2 = "#2c0f1b"
+border = "#5a1f33"
+fg = "#f9e2e4"
+dim = "#d3a3ab"
+muted = "#916370"
+accent = "#ff6a45"
+accent2 = "#ff86a4"
+red = "#ff5964"
+green = "#c9b37a"
+yellow = "#ffb35c"
+blue = "#b79ae0"
+magenta = "#ff86a4"
+cyan = "#e2a3b8"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#ff6a45", "#ff4f7b"]
+rounding = 3
+shadow_range = 24
+shadow = "08010499"
+blur = 9
+[bar]
+height = 36
+margin = [10, 14]
+workspaces = { default = ".", active = "#", urgent = "#" }
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "red"
+icons = "Papirus-Dark"

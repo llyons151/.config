@@ -1,0 +1,39 @@
+name = "Living Grass"
+tagline = "Wind through ASCII grass"
+order = 0
+wallpaper = "wallpaper.jpg"
+live = "live.mp4"
+[colors]
+bg = "#0a1008"
+surface = "#0c1309"
+surface2 = "#1a2714"
+border = "#3c5628"
+fg = "#edf5d9"
+dim = "#b7c89a"
+muted = "#758a5b"
+accent = "#b4e052"
+accent2 = "#e4f08a"
+red = "#ee8f6c"
+green = "#8fd05a"
+yellow = "#e4f08a"
+blue = "#86c4c0"
+magenta = "#d0a4c4"
+cyan = "#7fd0a0"
+[hypr]
+gaps_in = 5
+gaps_out = 12
+border_size = 1
+border = ["#4d6338"]
+rounding = 16
+shadow_range = 24
+shadow = "05080399"
+blur = 9
+[bar]
+height = 34
+margin = [8, 12]
+workspaces = { default = "\uf111", active = "\uf111", urgent = "\uf111" }
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "green"
+icons = "Papirus-Dark"

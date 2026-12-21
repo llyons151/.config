@@ -1,0 +1,10 @@
+
+/* one dark orbit with a burning edge */
+window#waybar { background-color: alpha(@bg, 0.84); border-radius: 20px; border: 1px solid alpha(@accent, 0.60); }
+#workspaces { margin-left: 10px; }
+#workspaces button { padding: 0 8px; min-width: 0.7rem; }
+#workspaces button label { font-size: 14px; font-weight: 800; color: @muted; }
+#workspaces button.active label { color: @accent; font-size: 17px; }
+#clock.simpleclock { background-image: linear-gradient(to right, @red, @accent, @yellow); color: @surface; font-weight: 900; border-radius: 14px; margin: 5px 0; padding: 0 22px; }
+#mpris, #mpris.playing { color: @accent; } #memory { color: @yellow; } #pulseaudio { color: @accent2; } #battery { color: @green; } #clock { color: @accent; margin-right: 8px; }
+tooltip { border-radius: 10px; border-color: @accent; }

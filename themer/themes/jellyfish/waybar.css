@@ -1,0 +1,12 @@
+
+/* loose glowing bells */
+#workspaces, #window, #clock, #mpris, #memory, #pulseaudio, #battery { background-color: alpha(@bg, 0.80); border-radius: 19px 19px 10px 10px; border-bottom: 2px solid @border; margin-right: 6px; padding: 0 14px; }
+#workspaces { padding: 0 6px; border-bottom-color: @accent; }
+#workspaces button { padding: 0 8px; min-width: 0.7rem; }
+#workspaces button label { font-size: 14px; font-weight: 800; color: @muted; }
+#workspaces button.active label { color: @accent; font-size: 17px; }
+window#waybar.empty #window { background-color: transparent; border-color: transparent; }
+#clock.simpleclock { background-color: alpha(@bg, 0.80); color: @accent; border-bottom-color: @accent2; font-weight: 800; }
+#mpris, #mpris.playing { color: @accent2; } #memory { color: @accent; } #pulseaudio { color: @blue; } #battery { color: @cyan; }
+#clock { color: @accent2; border-bottom-color: @accent2; margin-right: 0; }
+tooltip { border-radius: 10px; border-color: @accent; }

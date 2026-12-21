@@ -1,0 +1,9 @@
+
+/* canopy above, water below */
+.modules-left, .modules-center, .modules-right { background-color: alpha(@bg, 0.90); border-top: 2px solid @accent; border-bottom: 2px solid @accent2; border-radius: 12px; padding: 0 9px; }
+#workspaces button { padding: 0 8px; min-width: 0.7rem; }
+#workspaces button label { font-size: 14px; font-weight: 800; color: @muted; }
+#workspaces button.active label { color: @accent; font-size: 17px; }
+#clock.simpleclock { color: @fg; font-weight: 800; }
+#mpris, #mpris.playing { color: @red; } #memory { color: @yellow; } #pulseaudio { color: @blue; } #battery { color: @green; } #clock { color: @accent2; }
+tooltip { border-radius: 10px; border-color: @accent; }

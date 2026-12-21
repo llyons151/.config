@@ -14,9 +14,14 @@ Covers Hyprland, Waybar, wofi, kitty, tmux, herdr, Neovim, GTK, KDE, Firefox, Ve
     ln -s ~/.config/themer/themer ~/.local/bin/themer
     ~/.config/themer/get-wallpapers
 
-Needs: python-gobject, python-cairo, python-pillow, gtk-layer-shell, grim, swww (awww), imagemagick,
+Needs: python-gobject, python-cairo, python-pillow, gtk-layer-shell, mpv, ffmpeg, grim, swww (awww), imagemagick,
 papirus-icon-theme, adw-gtk-theme and JetBrainsMono Nerd Font.
 Firefox also needs `toolkit.legacyUserProfileCustomizations.stylesheets` set to `true`.
+
+## Live wallpapers
+
+A theme with `live = "live.mp4"` plays that loop behind the windows (libmpv, decoded on the built-in graphics).
+It rests in focus mode, behind fullscreen windows, when the screen is off, and on battery while windows are open.
 
 ## Adding a theme
 
@@ -28,3 +33,12 @@ Not included, since they belong to their artists. `wallpapers.tsv` lists where e
 [orangci](https://github.com/orangci/walls-catppuccin-mocha), [AngelJumbo](https://github.com/AngelJumbo/gruvbox-wallpapers),
 [D3Ext](https://github.com/D3Ext/aesthetic-wallpapers),
 [dharmx](https://github.com/dharmx/walls) and, for the grove themes, uploads on [Wallhaven](https://wallhaven.cc).
+
+The animated ASCII art is by [noimpurity](https://github.com/noimpurity/ascii-live-wallpapers) (Koi Pond, Sakura Gate,
+Jellyfish, Event Horizon, Golden Tree) and [yusen-dev](https://github.com/yusen-dev/living-ascii) (Living Grass, MIT).
+Jungle Falls and Aurora Fjord are recordings of scenes by [bas3line](https://github.com/bas3line/ascii) (ascii.rest, MIT);
+they have no ready-made download, so `get-wallpapers` does not fetch them.
+
+The loops are played by `player/player.c`, a small program that `themer` compiles on first use (about 60 MB of
+memory and 1-2% of a core). It needs gcc, wayland-protocols and an AMD or Intel graphics chip; without them
+`themer` falls back to its built-in mpv player, which looks the same but uses about 340 MB.

@@ -769,6 +769,7 @@ def apply(name):
             run("tmux", "source-file", CONF / "tmux/tmux.conf")
 
     step("wallpaper", wall)
+    step("live wallpaper", lambda: start_live(name))
     step("hyprland", lambda: apply_hypr(t))
     step("kitty", lambda: signal_apps(("kitty",), signal.SIGUSR1))
     step("waybar", reload_waybar)
@@ -960,6 +961,244 @@ def switch(name, anim=True):
     apply(name)
 
 
+# ---------------------------------------------------------------- live wallpaper
+LIVE_READY = RUNTIME / "themer-live.ready"
+LIVE_ERRORS = RUNTIME / "themer-live.err"
+
+
+def live_video(name, st=None):
+    """The looping video of a theme, unless you picked your own wallpaper for it."""
+    if name == ORIGINAL:
+        return None
+    t = load_theme(name)
+    f = t["dir"] / t.get("live", "")
+    if (st or get_state())["wallpapers"].get(name) or not t.get("live") or not f.is_file():
+        return None
+    return str(f)
+
+
+def stop_live():
+    lock = Lock("live")
+    pid = lock.holder()
+    try:
+        if pid and b"_live" in Path(f"/proc/{pid}/cmdline").read_bytes():
+            os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return
+    for _ in range(40):
+        if not pid or not Path(f"/proc/{pid}").exists():
+            return
+        time.sleep(.025)
+
+
+def native_player():
+    """The small C player (about 50 MB instead of 340), compiled here the first time it is needed."""
+    src, out = ROOT / "player", STATE / "live-player"
+    try:
+        if not out.exists() or out.stat().st_mtime < (src / "player.c").stat().st_mtime:
+            subprocess.run([str(src / "build"), str(out)], check=True, capture_output=True, timeout=30)
+        return str(out)
+    except (OSError, subprocess.SubprocessError) as e:
+        log(f"live wallpaper: could not build the small player: {type(e).__name__}")
+        return None
+
+
+def start_live(name):
+    stop_live()
+    if not live_video(name):
+        return
+    LIVE_READY.unlink(missing_ok=True)
+    env, mesa = dict(os.environ), "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
+    if "vaapi-device" in vaapi_node() and os.path.exists(mesa):  # never load the big card's driver
+        env["__EGL_VENDOR_LIBRARY_FILENAMES"] = mesa
+        for k in ("LIBVA_DRIVER_NAME", "GBM_BACKEND", "__GLX_VENDOR_LIBRARY_NAME"):
+            env.pop(k, None)
+    node, player = vaapi_node().get("vaapi-device"), native_player()
+    small = [player, "_live", live_video(name), str(Lock("live").path), str(LIVE_READY), str(FOCUS_FILE), node]
+    for cmd in ([small] if node and player else []) + [[SELF, "_live", name]]:
+        with open(LIVE_ERRORS, "w") as err:
+            p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err,
+                                 start_new_session=True, env=env)
+        end = time.time() + 2.5  # the still picture is already up, so a slow start is never visible
+        while not LIVE_READY.exists() and time.time() < end and p.poll() is None:
+            time.sleep(.02)
+        if p.returncode == -signal.SIGTERM:
+            return  # another switch took over
+        if p.poll() is None:
+            log("live wallpaper: " + ("small player" if cmd is small else "built-in player"))
+            return
+        log("live wallpaper: player quit: " + LIVE_ERRORS.read_text().strip()[-200:])
+        if cmd is small:
+            Path(player).unlink(missing_ok=True)  # rebuilt next time, in case a system update broke it
+
+
+def hypr_socket(cmd):
+    import socket
+    with socket.socket(socket.AF_UNIX) as c:
+        c.settimeout(1)
+        c.connect(str(RUNTIME / "hypr" / os.environ["HYPRLAND_INSTANCE_SIGNATURE"] / ".socket.sock"))
+        c.sendall(cmd.encode())
+        out = b""
+        while part := c.recv(65536):
+            out += part
+    return out.decode()
+
+
+def on_battery():
+    mains = [p for p in Path("/sys/class/power_supply").glob("*/online")
+             if (p.parent / "type").read_text().strip() == "Mains"]
+    return bool(mains) and not any(p.read_text().strip() == "1" for p in mains)
+
+
+def vaapi_node():
+    """Decode on the built-in graphics when there are two, so the big card can sleep."""
+    for d in sorted(Path("/sys/class/drm").glob("renderD*")):
+        if os.path.basename(os.path.realpath(d / "device/driver")) in ("amdgpu", "i915", "xe"):
+            return {"vaapi-device": f"/dev/dri/{d.name}", "hwdec": "vaapi-copy", "gpu-hwdec-interop": "no"}
+    return {"hwdec": "auto-copy-safe"}
+
+
+class Video:
+    """libmpv drawing into a GTK GL area."""
+    def __init__(self, Gtk, GLib, path, ready):
+        import ctypes as C
+        self.C, self.path, self.ready, self.ctx = C, path, ready, None
+        self.m = m = C.CDLL("libmpv.so.2")
+        self.egl = C.CDLL("libEGL.so.1")
+        self.egl.eglGetProcAddress.restype = C.c_void_p
+        self.egl.eglGetProcAddress.argtypes = [C.c_char_p]
+        m.mpv_create.restype = C.c_void_p
+        m.mpv_set_option_string.argtypes = m.mpv_set_property_string.argtypes = [C.c_void_p, C.c_char_p, C.c_char_p]
+        m.mpv_initialize.argtypes = [C.c_void_p]
+        m.mpv_command.argtypes = [C.c_void_p, C.POINTER(C.c_char_p)]
+        m.mpv_render_context_create.argtypes = [C.POINTER(C.c_void_p), C.c_void_p, C.c_void_p]
+        m.mpv_render_context_render.argtypes = [C.c_void_p, C.c_void_p]
+        m.mpv_render_context_update.argtypes = [C.c_void_p]
+        m.mpv_render_context_update.restype = C.c_uint64
+        self.h = m.mpv_create()
+        for k, v in dict(config="no", terminal="no", vo="libmpv", audio="no", panscan="1.0",
+                         osc="no", ytdl="no", sid="no", **{"loop-file": "inf", "load-scripts": "no",
+                         "input-default-bindings": "no", "osd-level": "0", "keep-open": "yes",
+                         "cache": "no", "demuxer-max-bytes": "6MiB", "demuxer-max-back-bytes": "0",
+                         "vd-lavc-threads": "2"}).items() | vaapi_node().items():
+            m.mpv_set_option_string(self.h, k.encode(), v.encode())
+        if m.mpv_initialize(self.h) < 0:
+            raise RuntimeError("mpv did not start")
+        self.area = Gtk.GLArea()
+        self.area.set_auto_render(False)
+        self.PROC = C.CFUNCTYPE(C.c_void_p, C.c_void_p, C.c_char_p)
+        self.proc = self.PROC(lambda _c, n: self.egl.eglGetProcAddress(n))
+        self.UPD = C.CFUNCTYPE(None, C.c_void_p)
+        self.upd = self.UPD(lambda _c: GLib.idle_add(self.poke) and None)  # called from mpv's own thread
+        self.area.connect("render", self.render)
+        self.frames = 0
+
+        class Param(C.Structure):
+            _fields_ = [("type", C.c_int), ("data", C.c_void_p)]
+
+        class Init(C.Structure):
+            _fields_ = [("get", self.PROC), ("ctx", C.c_void_p)]
+
+        class Fbo(C.Structure):
+            _fields_ = [("fbo", C.c_int), ("w", C.c_int), ("h", C.c_int), ("fmt", C.c_int)]
+        self.Param, self.Init, self.Fbo = Param, Init, Fbo
+
+    def poke(self):
+        if self.ctx and self.m.mpv_render_context_update(self.ctx) & 1:
+            self.area.queue_render()
+        return False
+
+    def setup(self):
+        C, P = self.C, self.Param
+        api, init, ctx = C.create_string_buffer(b"opengl"), self.Init(self.proc, None), C.c_void_p()
+        params = (P * 3)(P(1, C.cast(api, C.c_void_p)), P(2, C.cast(C.byref(init), C.c_void_p)), P(0, None))
+        rc = self.m.mpv_render_context_create(C.byref(ctx), self.h, params)
+        if rc < 0:
+            raise RuntimeError(f"mpv cannot draw here ({rc})")
+        self.ctx = ctx
+        self.m.mpv_render_context_set_update_callback.argtypes = [C.c_void_p, self.UPD, C.c_void_p]
+        self.m.mpv_render_context_set_update_callback(ctx, self.upd, None)
+        geti = C.CFUNCTYPE(None, C.c_uint, C.POINTER(C.c_int))(self.egl.eglGetProcAddress(b"glGetIntegerv"))
+        self.geti = geti
+        self.m.mpv_command(self.h, (C.c_char_p * 3)(b"loadfile", self.path.encode(), None))
+
+    def render(self, area, _ctx):
+        try:
+            if self.ctx is None:
+                self.setup()
+            C, P, n = self.C, self.Param, self.C.c_int()
+            self.geti(0x8CA6, C.byref(n))  # the framebuffer GTK wants filled
+            k = area.get_scale_factor()
+            fbo = self.Fbo(n.value, area.get_allocated_width() * k, area.get_allocated_height() * k, 0)
+            flip, wait = C.c_int(1), C.c_int(0)
+            params = (P * 4)(P(3, C.cast(C.byref(fbo), C.c_void_p)), P(4, C.cast(C.byref(flip), C.c_void_p)),
+                             P(12, C.cast(C.byref(wait), C.c_void_p)), P(0, None))
+            self.m.mpv_render_context_render(self.ctx, params)
+            self.frames += 1
+            if self.frames == 90:
+                self.m.mpv_get_property_string.restype = C.c_char_p
+                self.m.mpv_get_property_string.argtypes = [C.c_void_p, C.c_char_p]
+                log("live wallpaper decoder: " + (self.m.mpv_get_property_string(self.h, b"hwdec-current") or b"?").decode())
+            if self.frames == 3:
+                self.ready()
+        except Exception as e:  # noqa: BLE001 - leave the still picture instead
+            log(f"live wallpaper stopped: {type(e).__name__}: {e}")
+            os._exit(1)
+        return True
+
+    def pause(self, on):
+        self.m.mpv_set_property_string(self.h, b"pause", b"yes" if on else b"no")
+
+
+def live(name):
+    """Play the theme's loop behind the windows, and rest whenever nobody could see it."""
+    import locale
+    lock = Lock("live")
+    if not lock.take():
+        return
+    path = live_video(name)
+    Gtk, Gdk, GLib, LS = import_gtk()
+    locale.setlocale(locale.LC_NUMERIC, "C")  # libmpv insists
+    disp, views = Gdk.Display.get_default(), []
+
+    def look():
+        if get_state()["theme"] != name or live_video(name) != path:
+            os._exit(0)
+        try:
+            spaces = {w["id"]: w for w in json.loads(hypr_socket("j/workspaces"))}
+            mons = json.loads(hypr_socket("j/monitors"))
+            # 2 is real fullscreen; 1 is only maximized, with the wallpaper still in view around it
+            full = {c["workspace"]["id"] for c in json.loads(hypr_socket("j/clients")) if c.get("fullscreen", 0) >= 2}
+        except (OSError, ValueError, KeyError):
+            os._exit(0)  # the compositor is gone
+        battery = on_battery()
+        for v in views:
+            m = next((m for m in mons if (m["x"], m["y"]) == v["at"]), None)
+            ws = spaces.get(m["activeWorkspace"]["id"], {}) if m else {}
+            covered = ws.get("windows", 0) and (ws["id"] in full or FOCUS_FILE.exists() or battery)
+            rest = not m or not m["dpmsStatus"] or bool(covered)
+            if rest != v["rest"]:
+                v["rest"] = rest
+                v["video"].pause(rest)
+        return True
+
+    def start():
+        LIVE_READY.touch()
+        GLib.timeout_add(700, look)
+
+    for i in range(disp.get_n_monitors()):
+        m = disp.get_monitor(i)
+        g = m.get_geometry()
+        w = layer_window(Gtk, LS, m, "themer-live")
+        LS.set_layer(w, LS.Layer.BACKGROUND)
+        v = Video(Gtk, GLib, path, start if i == 0 else lambda: None)
+        w.add(v.area)
+        views.append({"video": v, "rest": False, "at": (g.x, g.y)})
+        w.show_all()
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
+    Gtk.main()
+
+
 # ---------------------------------------------------------------- picker
 def thumb(path, key):
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -1085,14 +1324,14 @@ def picker():
         card = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8), "card", name=f"card{i}")
         th = styled(Gtk.Box(), "thumb", name=f"thumb{i}")
         th.set_size_request(tw, tw * 9 // 16)
-        row = Gtk.Box(spacing=5, margin_start=4, margin_end=4)
-        row.pack_start(styled(Gtk.Label(label=c["name"], xalign=0, ellipsize=3), "name"), True, True, 0)
-        for j in range(len(c["dots"])):
+        row = Gtk.Box(spacing=5 if tw > 200 else 3, margin_start=4, margin_end=4)
+        row.pack_start(styled(Gtk.Label(label=c["name"], xalign=0, ellipsize=3, max_width_chars=1), "name"), True, True, 0)
+        for j in range(len(c["dots"])) if tw > 200 else (1, 2):  # small cards: leave room for the name
             d = styled(Gtk.Box(valign=Gtk.Align.CENTER), "dot", name=f"dot{i}_{j}")
-            d.set_size_request(12, 12)
+            d.set_size_request(*(12, 12) if tw > 200 else (9, 9))
             row.pack_start(d, False, False, 0)
         row2 = Gtk.Box(margin_start=4, margin_end=4, margin_bottom=4)
-        row2.pack_start(styled(Gtk.Label(label=c["tag"], xalign=0, ellipsize=3), "tag"), True, True, 0)
+        row2.pack_start(styled(Gtk.Label(label=c["tag"], xalign=0, ellipsize=3, max_width_chars=1), "tag"), True, True, 0)
         row2.pack_start(styled(Gtk.Label(label="active" if c["id"] == active else str(i + 1) if i < 9 else ""),
                                "badge" if c["id"] == active else "tag"), False, False, 0)
         for x in (th, row, row2):
@@ -1121,6 +1360,7 @@ def boot():
     if st["theme"] == ORIGINAL or not (CUR / "name").exists():
         os.execvp("waypaper", ["waypaper", "--restore"])  # exactly what login did before themer
     set_wallpaper(wallpaper_of(load_theme(st["theme"]), st), wait=8)
+    start_live(st["theme"])
 
 
 def check():
@@ -1164,12 +1404,19 @@ def main():
         switch(ORIGINAL, anim)
     elif cmd == "_apply" and len(args) == 2:
         apply(args[1])
+    elif cmd == "_live" and len(args) == 2:
+        try:
+            live(args[1])
+        except Exception as e:  # noqa: BLE001 - the still picture stays up
+            log(f"live wallpaper stopped: {type(e).__name__}: {e}")
+            sys.exit(1)
     elif cmd == "wallpaper" and len(args) == 2:
         st = get_state()
         p = os.path.realpath(os.path.expanduser(args[1]))
         if st["theme"] != ORIGINAL and os.path.isfile(p):
             st["wallpapers"][st["theme"]] = p
             put_state(st)
+            stop_live()
     elif cmd == "boot":
         boot()
     elif cmd == "list":
