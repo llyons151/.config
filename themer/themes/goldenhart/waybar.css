@@ -1,0 +1,10 @@
+
+/* gilded branch with a sunlit heart */
+window#waybar { background-color: alpha(@bg, 0.92); border-radius: 20px; border: 1px solid alpha(@accent, 0.55); }
+#workspaces { margin-left: 10px; }
+#workspaces button { padding: 0 7px; min-width: 0.8rem; }
+#workspaces button label { font-size: 12px; color: @border; }
+#workspaces button.active label { font-size: 16px; color: @accent; }
+#clock.simpleclock { background-image: linear-gradient(to right, @accent2, @accent); color: @surface; font-weight: 900; margin: 6px 0; padding: 0 24px; border-radius: 14px; }
+#mpris, #mpris.playing { color: @accent2; } #memory { color: @dim; } #pulseaudio { color: @blue; } #battery { color: @green; } #clock { color: @accent; margin-right: 8px; }
+tooltip { border-radius: 12px; border-color: @border; }

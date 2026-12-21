@@ -1,0 +1,39 @@
+name = "Moonstag"
+tagline = "The white hart under a full moon"
+order = 16
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#0c1a1f"
+surface = "#0a151a"
+surface2 = "#14292f"
+border = "#2c4c52"
+fg = "#dcefe9"
+dim = "#a3c2bd"
+muted = "#67898a"
+accent = "#7fe3d0"
+accent2 = "#e4fbf2"
+red = "#ec8a9c"
+green = "#8fdca4"
+yellow = "#e6d797"
+blue = "#82c4e8"
+magenta = "#b9a7e6"
+cyan = "#7fe3d0"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#7fe3d0", "#2f6f73"]
+motion = "grove"
+rounding = 16
+shadow_range = 24
+shadow = "050a07aa"
+blur = 8
+[bar]
+height = 38
+margin = [10, 14]
+workspaces = { default = "\uf186", active = "\uf111", urgent = "\uf111" }
+[kitty]
+opacity = 0.8
+[gtk]
+accent = "teal"
+icons = "Papirus-Dark"

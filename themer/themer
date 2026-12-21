@@ -238,6 +238,21 @@ def is_herdr_theme(h):
 
 
 # ---------------------------------------------------------------- generators, one per app
+GROVE_MOTION = """
+-- Grove motion: windows unfurl with a little spring, workspaces drift like a canopy
+hl.curve("sprout", { type = "bezier", points = { {0.18, 1.25}, {0.35, 1.0} } })
+hl.curve("wilt",   { type = "bezier", points = { {0.45, 0.0},  {0.75, 0.3} } })
+hl.curve("drift",  { type = "bezier", points = { {0.22, 1.0},  {0.36, 1.0} } })
+hl.animation({ leaf = "windows",     enabled = true, speed = 5,  bezier = "drift" })
+hl.animation({ leaf = "windowsIn",   enabled = true, speed = 5,  bezier = "sprout", style = "popin 72%" })
+hl.animation({ leaf = "windowsOut",  enabled = true, speed = 3,  bezier = "wilt",   style = "popin 82%" })
+hl.animation({ leaf = "fade",        enabled = true, speed = 5,  bezier = "drift" })
+hl.animation({ leaf = "border",      enabled = true, speed = 9,  bezier = "drift" })
+hl.animation({ leaf = "borderangle", enabled = true, speed = 24, bezier = "drift",  style = "once" })
+hl.animation({ leaf = "workspaces",  enabled = true, speed = 6,  bezier = "drift",  style = "slidefade 25%" })
+"""
+
+
 def gen_hypr(t):
     c, h = t["colors"], t["hypr"]
     act = ", ".join(f'"rgba({x.lstrip("#")}ff)"' for x in h["border"])
@@ -256,7 +271,7 @@ hl.config({{
         blur = {{ enabled = true, size = {h['blur']}, passes = 3 }},
     }},
 }})
-"""
+""" + (GROVE_MOTION if h.get("motion") == "grove" else "")
 
 
 def ansi(c):
@@ -609,28 +624,30 @@ def eval_hypr(code):
 
 
 def apply_hypr(t):
-    if t:
-        eval_hypr(f'dofile("{CUR}/hyprland.lua")')
-    else:
-        run("hyprctl", "reload")
-        if run("pgrep", "-x", "wayvnc")[0] == 0:  # vnc-toggle.sh "phone mode" survives a reload
-            eval_hypr('hl.monitor({ output = "eDP-2", mode = "1280x720@60", position = "1920x0", scale = 1 })')
+    # A reload starts from your own config and then loads the active theme (hook in hyprland.lua),
+    # so nothing from the previous theme, such as its animations, can linger.
+    run("hyprctl", "reload")
+    if run("pgrep", "-x", "wayvnc")[0] == 0:  # vnc-toggle.sh "phone mode" survives a reload
+        eval_hypr('hl.monitor({ output = "eDP-2", mode = "1280x720@60", position = "1920x0", scale = 1 })')
     if FOCUS_FILE.exists():
         eval_hypr("hl.config({ general = { gaps_in = 0, gaps_out = 0, border_size = 0 } })")
 
 
 def waybar_visible():
-    return '"namespace": "waybar"' in run("hyprctl", "layers", "-j")[1]
+    """A hidden Waybar keeps its layer surface, so look at the space it reserves instead."""
+    try:
+        return any(any(m["reserved"]) for m in json.loads(run("hyprctl", "monitors", "-j")[1]))
+    except (ValueError, KeyError, TypeError):
+        return True
 
 
 def reload_waybar():
-    signal_apps(("waybar", "waybar-real"), signal.SIGUSR2)
+    signal_apps(("waybar", "waybar-real"), signal.SIGUSR2)  # a reload always brings the bar back
     time.sleep(.15)
     end = time.time() + 1.5
-    want = not FOCUS_FILE.exists()
-    while waybar_visible() != want and time.time() < end:
-        time.sleep(.05)
-    if waybar_visible() != want:  # same correction apply_wal.sh makes
+    while not waybar_visible() and time.time() < end:
+        time.sleep(.03)
+    if waybar_visible() == FOCUS_FILE.exists():  # focus mode wants it hidden, otherwise shown
         signal_apps(("waybar", "waybar-real"), signal.SIGUSR1)
 
 
@@ -983,10 +1000,14 @@ def picker():
         return None
     Gtk, Gdk, GLib, LS = import_gtk()
     active, items = get_state()["theme"], cards()
-    css, cols = [], 3 if len(items) <= 6 else 6
+    css = []
     disp = Gdk.Display.get_default()
-    width = min(disp.get_monitor(i).get_geometry().width for i in range(disp.get_n_monitors()))
-    tw = min(320, int((width * .92 - 14 * (cols - 1)) / cols) - 20)
+    geo = [disp.get_monitor(i).get_geometry() for i in range(disp.get_n_monitors())]
+    width, height = min(g.width for g in geo), min(g.height for g in geo)
+    for cols in range(3, 13):
+        tw = min(320, int((width * .92 - 14 * (cols - 1)) / cols) - 20)
+        if -(-len(items) // cols) * (tw * 9 // 16 + 92) < height - 190:
+            break
     for i, c in enumerate(items):
         try:
             url = f'url("file://{thumb(c["wall"], c["id"])}")'

@@ -1,0 +1,12 @@
+
+/* dark pine pills, embers where it matters */
+#workspaces, #window, #clock, #mpris, #memory, #pulseaudio, #battery { background-color: @bg; border-radius: 10px; margin-right: 6px; padding: 0 13px; border: 1px solid @surface2; }
+#workspaces { padding: 0 6px; }
+#workspaces button { padding: 0 6px; min-width: 0.8rem; }
+#workspaces button label { font-size: 12px; color: @border; }
+#workspaces button.active label { font-size: 16px; color: @accent; }
+window#waybar.empty #window { background-color: transparent; border-color: transparent; }
+#clock.simpleclock { background-color: @bg; color: @accent; border-color: @accent; font-weight: 800; }
+#mpris, #mpris.playing { color: @green; } #memory { color: @accent2; } #pulseaudio { color: @blue; } #battery { color: @yellow; }
+#clock { background-color: @accent; color: @surface; border-color: @accent; font-weight: 700; margin-right: 0; }
+tooltip { border-radius: 12px; border-color: @border; }

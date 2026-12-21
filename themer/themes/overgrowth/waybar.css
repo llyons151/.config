@@ -1,0 +1,13 @@
+
+/* moss hanging from the top of the screen */
+window#waybar { background-color: transparent; }
+.modules-left, .modules-center, .modules-right { background-color: alpha(@bg, 0.95); padding: 0 10px; border-bottom: 2px solid @accent; }
+.modules-left { border-radius: 0 0 18px 0; }
+.modules-center { border-radius: 0 0 18px 18px; }
+.modules-right { border-radius: 0 0 0 18px; }
+#workspaces button { padding: 0 6px; min-width: 0.8rem; }
+#workspaces button label { font-size: 12px; color: @border; }
+#workspaces button.active label { font-size: 16px; color: @accent; }
+#clock.simpleclock { color: @accent; font-weight: 800; }
+#mpris, #mpris.playing { color: @cyan; } #memory { color: @yellow; } #pulseaudio { color: @blue; } #battery { color: @green; } #clock { color: @fg; }
+tooltip { border-radius: 12px; border-color: @border; }

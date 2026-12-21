@@ -1,0 +1,38 @@
+name = "Silent Garden"
+tagline = "Rain on moss"
+order = 20
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#0e1512"
+surface = "#0a100d"
+surface2 = "#19231e"
+border = "#35463d"
+fg = "#dde6df"
+dim = "#a6b5ab"
+muted = "#6d7e73"
+accent = "#8fbf9f"
+accent2 = "#cfd9c4"
+red = "#dd8a80"
+green = "#8fbf9f"
+yellow = "#d2c48f"
+blue = "#8fb3bd"
+magenta = "#b3a6bf"
+cyan = "#8fbfb2"
+[hypr]
+gaps_in = 7
+gaps_out = 16
+border_size = 1
+border = ["#4f6b5b", "#8fbf9f"]
+motion = "grove"
+rounding = 6
+shadow_range = 24
+shadow = "050a07aa"
+blur = 8
+[bar]
+height = 34
+margin = [12, 16]
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "green"
+icons = "Papirus-Dark"

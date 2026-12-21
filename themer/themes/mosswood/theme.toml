@@ -1,0 +1,38 @@
+name = "Mosswood"
+tagline = "Deep shade, last light on the moss"
+order = 25
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#12150e"
+surface = "#0d100a"
+surface2 = "#1e2317"
+border = "#3d4630"
+fg = "#e2e4d2"
+dim = "#b0b498"
+muted = "#767c61"
+accent = "#b5c76a"
+accent2 = "#d8c98a"
+red = "#d98a72"
+green = "#b5c76a"
+yellow = "#d8c98a"
+blue = "#8fb0a8"
+magenta = "#b9a0ad"
+cyan = "#9dbf98"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#b5c76a", "#4a5530"]
+motion = "grove"
+rounding = 8
+shadow_range = 24
+shadow = "050a07aa"
+blur = 8
+[bar]
+height = 36
+margin = [0, 0]
+[kitty]
+opacity = 0.88
+[gtk]
+accent = "green"
+icons = "Papirus-Dark"

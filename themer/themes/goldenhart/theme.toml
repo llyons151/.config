@@ -1,0 +1,39 @@
+name = "Golden Hart"
+tagline = "The forest spirit looks back"
+order = 24
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#1b160c"
+surface = "#141008"
+surface2 = "#2c2513"
+border = "#5a4a22"
+fg = "#f5ebcb"
+dim = "#c8b98a"
+muted = "#8d7f55"
+accent = "#f0c84a"
+accent2 = "#a8c256"
+red = "#ec8b62"
+green = "#a8c256"
+yellow = "#f0c84a"
+blue = "#8ab8a8"
+magenta = "#cf9a9a"
+cyan = "#a5c48a"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#f0c84a", "#7d8a34"]
+motion = "grove"
+rounding = 14
+shadow_range = 24
+shadow = "050a07aa"
+blur = 8
+[bar]
+height = 40
+margin = [12, 14]
+workspaces = { default = "\uf06c", active = "\uf185", urgent = "\uf185" }
+[kitty]
+opacity = 0.88
+[gtk]
+accent = "yellow"
+icons = "Papirus-Dark"

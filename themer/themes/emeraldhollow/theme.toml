@@ -1,0 +1,39 @@
+name = "Emerald Hollow"
+tagline = "A road that goes only in"
+order = 22
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#04110c"
+surface = "#030c08"
+surface2 = "#0a2018"
+border = "#1a4534"
+fg = "#d3f5e4"
+dim = "#8fc4a9"
+muted = "#568a71"
+accent = "#1fe08f"
+accent2 = "#9dffcf"
+red = "#f07f7f"
+green = "#1fe08f"
+yellow = "#d9d27a"
+blue = "#55c3d6"
+magenta = "#a9a0e8"
+cyan = "#3fe0c0"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#1fe08f", "#06281b"]
+motion = "grove"
+rounding = 14
+shadow_range = 24
+shadow = "050a07aa"
+blur = 8
+[bar]
+height = 36
+margin = [10, 14]
+workspaces = { default = "\uf111", active = "\uf111", urgent = "\uf111" }
+[kitty]
+opacity = 0.76
+[gtk]
+accent = "green"
+icons = "Papirus-Dark"

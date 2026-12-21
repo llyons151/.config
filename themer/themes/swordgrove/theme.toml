@@ -1,0 +1,38 @@
+name = "Sword Grove"
+tagline = "A blade asleep in a shaft of light"
+order = 18
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#0b1b19"
+surface = "#081412"
+surface2 = "#132c28"
+border = "#2a5049"
+fg = "#dcf3ea"
+dim = "#a0c4b8"
+muted = "#65897f"
+accent = "#56e0b4"
+accent2 = "#a9d8ff"
+red = "#ee8580"
+green = "#7fd492"
+yellow = "#e2ce82"
+blue = "#8cc6ff"
+magenta = "#b5aaf0"
+cyan = "#56e0b4"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#56e0b4", "#a9d8ff"]
+motion = "grove"
+rounding = 4
+shadow_range = 24
+shadow = "050a07aa"
+blur = 8
+[bar]
+height = 36
+margin = [10, 14]
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "teal"
+icons = "Papirus-Dark"

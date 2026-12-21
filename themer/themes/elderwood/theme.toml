@@ -1,0 +1,39 @@
+name = "Elderwood"
+tagline = "The first tree, and what lives in it"
+order = 17
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#0f1c17"
+surface = "#0b1612"
+surface2 = "#1a2e25"
+border = "#355343"
+fg = "#dfeedd"
+dim = "#a7c2ab"
+muted = "#6c8b77"
+accent = "#6fd3a0"
+accent2 = "#f2a154"
+red = "#f08872"
+green = "#8fd47c"
+yellow = "#f0c469"
+blue = "#72bcc9"
+magenta = "#cf9cc0"
+cyan = "#6fd3b5"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#6fd3a0", "#f2a154"]
+motion = "grove"
+rounding = 12
+shadow_range = 24
+shadow = "050a07aa"
+blur = 8
+[bar]
+height = 38
+margin = [10, 14]
+workspaces = { default = "\uf06c", active = "\uf1bb", urgent = "\uf1bb" }
+[kitty]
+opacity = 0.86
+[gtk]
+accent = "green"
+icons = "Papirus-Dark"

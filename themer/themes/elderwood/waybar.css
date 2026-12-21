@@ -1,0 +1,11 @@
+
+/* one bark-dark branch, leaves budding along it */
+window#waybar { background-color: alpha(@bg, 0.93); border-radius: 13px; border-bottom: 3px solid @border; }
+#workspaces { margin-left: 8px; }
+#workspaces button { padding: 0 7px; min-width: 0.8rem; }
+#workspaces button label { font-size: 12px; color: @muted; }
+#workspaces button.active label { font-size: 17px; color: @accent; }
+#clock.simpleclock { color: @accent2; font-weight: 800; }
+#mpris, #mpris.playing { color: @accent; } #memory { color: @accent2; } #pulseaudio { color: @cyan; } #battery { color: @yellow; }
+#clock { margin: 6px 6px 3px 6px; padding: 0 14px; background-color: @surface2; border-radius: 9px; color: @accent; }
+tooltip { border-radius: 12px; border-color: @border; }

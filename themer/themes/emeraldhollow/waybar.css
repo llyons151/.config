@@ -1,0 +1,10 @@
+
+/* black glass, a single emerald light */
+.modules-left, .modules-center, .modules-right { background-color: alpha(@bg, 0.80); border-radius: 18px; padding: 0 8px; }
+#workspaces button { min-width: 0.6rem; padding: 0 6px; }
+#workspaces button label { font-size: 9px; color: @border; }
+#workspaces button.active { background-color: @accent; min-width: 1.7rem; margin: 12px 5px; border-radius: 9px; }
+#workspaces button.active label { color: transparent; }
+#clock.simpleclock { color: @accent; font-weight: 800; letter-spacing: 1px; }
+#mpris, #mpris.playing { color: @accent; } #memory, #pulseaudio { color: @dim; } #battery, #battery.charging, #battery.plugged { color: @dim; } #clock { color: @accent2; }
+tooltip { border-radius: 12px; border-color: @border; }

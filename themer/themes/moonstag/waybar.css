@@ -1,0 +1,9 @@
+
+/* moonlit glass; the active workspace is a full moon */
+.modules-left, .modules-center, .modules-right { background-color: alpha(@bg, 0.78); border: 1px solid alpha(@accent, 0.30); border-radius: 19px; padding: 0 8px; }
+#workspaces button { padding: 0 6px; min-width: 0.8rem; }
+#workspaces button label { font-size: 12px; color: @muted; }
+#workspaces button.active label { font-size: 16px; color: @accent2; }
+#clock.simpleclock { color: @accent2; font-weight: 800; letter-spacing: 1px; }
+#mpris, #mpris.playing { color: @green; } #memory { color: @magenta; } #pulseaudio { color: @blue; } #battery { color: @green; } #clock { color: @accent; }
+tooltip { border-radius: 12px; border-color: @border; }

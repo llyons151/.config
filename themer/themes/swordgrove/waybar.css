@@ -1,0 +1,13 @@
+
+/* carved stone slabs, light on the edge */
+#workspaces, #window, #clock, .modules-right { background-color: @bg; border-radius: 4px; border-top: 2px solid @border; margin-right: 6px; }
+#workspaces button { padding: 0 11px; margin: 0; }
+#workspaces button.active { background-color: @surface2; border-bottom: 2px solid @accent; }
+#workspaces button.active label { color: @accent; font-weight: 900; }
+window#waybar.empty #window { background-color: transparent; border-color: transparent; }
+#window { padding: 0 14px; }
+#clock.simpleclock { background-color: @bg; border-top: 2px solid @accent2; color: @accent2; font-weight: 800; padding: 0 22px; }
+#clock { background-color: transparent; border: none; margin: 0; color: @accent; }
+.modules-right { margin: 0; padding: 0 6px; }
+#mpris, #mpris.playing { color: @green; } #memory { color: @accent; } #pulseaudio { color: @blue; } #battery { color: @yellow; }
+tooltip { border-radius: 4px; border-color: @accent; }

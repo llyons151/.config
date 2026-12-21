@@ -26,4 +26,5 @@ Copy a folder in `themes/`, then edit `theme.toml` (colors, shape) and `waybar.c
 
 Not included, since they belong to their artists. `wallpapers.tsv` lists where each came from: collections by
 [orangci](https://github.com/orangci/walls-catppuccin-mocha), [AngelJumbo](https://github.com/AngelJumbo/gruvbox-wallpapers),
-[D3Ext](https://github.com/D3Ext/aesthetic-wallpapers) and [dharmx](https://github.com/dharmx/walls).
+[D3Ext](https://github.com/D3Ext/aesthetic-wallpapers),
+[dharmx](https://github.com/dharmx/walls) and, for the grove themes, uploads on [Wallhaven](https://wallhaven.cc).

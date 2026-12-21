@@ -1,0 +1,39 @@
+name = "Overgrowth"
+tagline = "Stone gives way, green takes it"
+order = 19
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#10190f"
+surface = "#0c130b"
+surface2 = "#1c2b19"
+border = "#3a5231"
+fg = "#e4efd3"
+dim = "#afc49b"
+muted = "#73895f"
+accent = "#a4e05a"
+accent2 = "#5fc7e8"
+red = "#ee8a70"
+green = "#a4e05a"
+yellow = "#e3d26a"
+blue = "#68bde0"
+magenta = "#c4a3d6"
+cyan = "#7fd6a8"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#a4e05a", "#4c7a2c"]
+motion = "grove"
+rounding = 10
+shadow_range = 24
+shadow = "050a07aa"
+blur = 8
+[bar]
+height = 36
+margin = [0, 0]
+workspaces = { default = "\uf4d8", active = "\uf18c", urgent = "\uf18c" }
+[kitty]
+opacity = 0.86
+[gtk]
+accent = "green"
+icons = "Papirus-Dark"

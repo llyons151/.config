@@ -1,0 +1,39 @@
+name = "Emberwatch"
+tagline = "One fire among the old stone gods"
+order = 21
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#101a17"
+surface = "#0c1411"
+surface2 = "#1b2a25"
+border = "#385048"
+fg = "#ece4d2"
+dim = "#b9b39c"
+muted = "#7d8676"
+accent = "#f0954a"
+accent2 = "#6cc0a0"
+red = "#f27a5e"
+green = "#93c47f"
+yellow = "#f3bd66"
+blue = "#7ab4bf"
+magenta = "#cf98a4"
+cyan = "#6cc0a0"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#f0954a", "#3d6b5a"]
+motion = "grove"
+rounding = 9
+shadow_range = 24
+shadow = "050a07aa"
+blur = 8
+[bar]
+height = 38
+margin = [10, 14]
+workspaces = { default = "\uf111", active = "\uf06d", urgent = "\uf06d" }
+[kitty]
+opacity = 0.86
+[gtk]
+accent = "orange"
+icons = "Papirus-Dark"

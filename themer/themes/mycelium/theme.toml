@@ -1,0 +1,38 @@
+name = "Mycelium"
+tagline = "Small lanterns on the forest floor"
+order = 23
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#14160e"
+surface = "#0f110a"
+surface2 = "#232717"
+border = "#474c2e"
+fg = "#efe8d2"
+dim = "#bdb898"
+muted = "#828162"
+accent = "#e8a55c"
+accent2 = "#a9c46c"
+red = "#e98468"
+green = "#a9c46c"
+yellow = "#ecc277"
+blue = "#86b3b0"
+magenta = "#cb9bab"
+cyan = "#9cc49a"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#e8a55c", "#6d7f3c"]
+motion = "grove"
+rounding = 18
+shadow_range = 24
+shadow = "050a07aa"
+blur = 8
+[bar]
+height = 38
+margin = [10, 14]
+[kitty]
+opacity = 0.88
+[gtk]
+accent = "orange"
+icons = "Papirus-Dark"

@@ -1,0 +1,11 @@
+
+/* almost nothing: ink, breath, one line */
+#workspaces, #window, #clock, #mpris, #memory, #pulseaudio, #battery { background-color: transparent; }
+.modules-left, .modules-center, .modules-right { background-color: alpha(@surface, 0.72); border-radius: 6px; padding: 0 6px; }
+* { font-weight: 500; }
+#workspaces button { padding: 0 9px; color: @muted; }
+#workspaces button.active label { color: @fg; font-weight: 800; }
+#workspaces button.active { box-shadow: inset 0 -2px 0 0 @accent; }
+#clock.simpleclock { color: @accent2; letter-spacing: 2px; }
+#mpris, #mpris.playing, #memory, #pulseaudio, #battery, #battery.charging, #battery.plugged, #clock { color: @dim; }
+tooltip { border-radius: 6px; }

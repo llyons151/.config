@@ -1,0 +1,11 @@
+
+/* full-width forest floor, one lit patch */
+window#waybar { background-color: @surface; border-bottom: 2px solid @surface2; }
+#workspaces button { padding: 0 12px; color: @muted; }
+#workspaces button:hover { background-color: @surface2; }
+#workspaces button.active { background-image: linear-gradient(to top, alpha(@accent, 0.38), alpha(@accent, 0.0)); border-bottom: 2px solid @accent; }
+#workspaces button.active label { color: @accent; font-weight: 900; }
+#clock.simpleclock { color: @accent2; font-weight: 800; }
+#mpris, #mpris.playing { color: @accent; } #memory { color: @accent2; } #pulseaudio { color: @cyan; } #battery { color: @green; }
+#clock { background-color: @surface2; color: @accent; padding: 0 16px; }
+tooltip { border-radius: 8px; }
