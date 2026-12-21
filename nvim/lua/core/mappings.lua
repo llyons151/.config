@@ -12,6 +12,7 @@ vim.keymap.set('n', 'H', ':bprevious<CR>')
 vim.keymap.set('n', 'L', ':bnext<CR>')
 vim.keymap.set('n', '<leader>ws', '<CMD>vsplit<CR>');
 vim.keymap.set('n', '<leader>wc', '<CMD>close<CR>');
+vim.keymap.set('n', '<leader>e', '<CMD>NvimTreeFindFileToggle<CR>', { desc = "Toggle file tree" })
 
 vim.opt.tabstop = 4
 vim.opt.softtabstop = 4

@@ -13,16 +13,27 @@
 
     "modules-left": ["hyprland/workspaces", "hyprland/window"],
     "modules-center": [
-        "clock#simpleclock"
+        "clock#simpleclock",
+        "custom/opensky"
     ],
     "modules-right": [
         "mpris",
         "custom/sep",
+        "memory",
         "pulseaudio",
         "battery",
         "custom/sep",
         "clock"
     ],
+
+    "custom/opensky": {
+        "exec": "~/.config/waybar/scripts/opensky.sh",
+        "return-type": "json",
+        "restart-interval": 5,
+        "on-click": "~/.config/waybar/scripts/opensky.sh toggle",
+        "on-click-right": "~/.config/waybar/scripts/opensky.sh stop",
+        "tooltip": true
+    },
 
     "custom/spotify": {
         "format": "  {}",
@@ -80,7 +91,7 @@
 
     "clock#simpleclock": {
         "tooltip": false,
-        "format": " {:%H:%M}"
+        "format": " {:%I:%M %p}"
     },
 
     "clock": {
@@ -107,7 +118,14 @@
     },
 
     "memory": {
-        "format": " {used:0.1f}Gi"
+        "interval": 2,
+        "format": " {used:0.1f}/{total:0.0f}G",
+        "tooltip-format": "{percentage}% used, {avail:0.1f}G available",
+        "states": {
+            "warning": 80,
+            "critical": 90
+        },
+        "on-click": "kitty -e top -o %MEM"
     },
 
     "pulseaudio": {

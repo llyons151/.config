@@ -1,0 +1,37 @@
+name = "Gruvbox"
+tagline = "Retro groove, late-night diner"
+order = 2
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#282828"
+surface = "#1d2021"
+surface2 = "#3c3836"
+border = "#504945"
+fg = "#ebdbb2"
+dim = "#bdae93"
+muted = "#928374"
+accent = "#fe8019"
+accent2 = "#fabd2f"
+red = "#fb4934"
+green = "#b8bb26"
+yellow = "#fabd2f"
+blue = "#83a598"
+magenta = "#d3869b"
+cyan = "#8ec07c"
+[hypr]
+gaps_in = 5
+gaps_out = 12
+border_size = 3
+border = ["#d65d0e", "#d65d0e"]
+rounding = 0
+shadow_range = 1
+shadow = "1d202100"
+blur = 6
+[bar]
+height = 36
+margin = [0, 0]
+[kitty]
+opacity = 0.94
+[gtk]
+accent = "orange"
+icons = "Papirus-Dark"

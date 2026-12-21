@@ -1,0 +1,15 @@
+
+/* sunset gradient on the parts that matter */
+#workspaces, #window, .modules-right { background-color: alpha(@bg, 0.92); border-radius: 19px; }
+#workspaces { padding: 0 5px; }
+#workspaces button { margin: 6px 2px; padding: 0 9px; border-radius: 13px; }
+#workspaces button.active { background-image: linear-gradient(to right, @accent2, @accent); padding: 0 15px; }
+#workspaces button.active label { color: @bg; font-weight: 900; }
+#window { margin-left: 8px; padding: 0 16px; }
+window#waybar.empty #window { background-color: transparent; }
+.modules-center { background-color: alpha(@bg, 0.92); border-radius: 19px; padding: 0 10px 0 0; }
+#clock.simpleclock { background-image: linear-gradient(to right, @magenta, @accent2, @accent); color: @surface; font-weight: 900; border-radius: 19px; padding: 0 24px; }
+.modules-right { padding: 0 10px; }
+#mpris, #mpris.playing { color: @green; }
+#memory { color: @accent2; } #pulseaudio { color: @magenta; } #battery { color: @green; } #clock { color: @accent; }
+tooltip { border-radius: 14px; }

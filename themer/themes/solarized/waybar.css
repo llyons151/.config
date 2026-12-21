@@ -1,0 +1,11 @@
+
+/* tabs hanging from the top edge */
+.modules-left, .modules-center, .modules-right { background-color: @bg; border-radius: 0 0 14px 14px; padding: 0 8px; }
+#workspaces button { margin: 0 1px 7px 1px; padding: 0 9px; border-radius: 0 0 8px 8px; }
+#workspaces button:hover { background-color: @surface2; }
+#workspaces button.active { background-color: @accent; }
+#workspaces button.active label { color: @surface; font-weight: 900; }
+#clock.simpleclock { color: @accent2; font-weight: 800; }
+#mpris, #mpris.playing { color: @green; }
+#memory { color: @magenta; } #pulseaudio { color: @blue; } #battery { color: @yellow; }
+#clock { color: @accent; }

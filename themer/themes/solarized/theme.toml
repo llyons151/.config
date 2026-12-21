@@ -1,0 +1,37 @@
+name = "Solarized"
+tagline = "Teal storm, one light left on"
+order = 10
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#002b36"
+surface = "#00222b"
+surface2 = "#073642"
+border = "#2f5963"
+fg = "#e6e2cf"
+dim = "#a3b1b1"
+muted = "#718c94"
+accent = "#2aa198"
+accent2 = "#e8743b"
+red = "#f0625f"
+green = "#9db31a"
+yellow = "#d0a215"
+blue = "#4fa6e0"
+magenta = "#e06aa6"
+cyan = "#35b5ab"
+[hypr]
+gaps_in = 5
+gaps_out = 13
+border_size = 2
+border = ["#2aa198", "#e8743b"]
+rounding = 10
+shadow_range = 24
+shadow = "00000088"
+blur = 8
+[bar]
+height = 36
+margin = [0, 14]
+[kitty]
+opacity = 0.86
+[gtk]
+accent = "teal"
+icons = "Papirus-Dark"

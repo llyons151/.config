@@ -1,0 +1,38 @@
+name = "Rosé Pine"
+tagline = "Crimson leaves in violet fog"
+order = 5
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#191724"
+surface = "#1f1d2e"
+surface2 = "#26233a"
+border = "#403d52"
+fg = "#e0def4"
+dim = "#a8a4c2"
+muted = "#6e6a86"
+accent = "#ebbcba"
+accent2 = "#eb6f92"
+red = "#eb6f92"
+green = "#9ccfd8"
+yellow = "#f6c177"
+blue = "#7fa9c9"
+magenta = "#c4a7e7"
+cyan = "#9ccfd8"
+[hypr]
+gaps_in = 7
+gaps_out = 16
+border_size = 2
+border = ["#ebbcba", "#eb6f92"]
+rounding = 18
+shadow_range = 30
+shadow = "0d0b1499"
+blur = 9
+[bar]
+height = 38
+margin = [12, 16]
+workspaces = { default = "\uf111", active = "\uf004", urgent = "\uf004" }
+[kitty]
+opacity = 0.80
+[gtk]
+accent = "pink"
+icons = "Papirus-Dark"

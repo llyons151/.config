@@ -1,0 +1,11 @@
+
+/* one ink-dark plank, water-drop workspaces, lantern clock */
+window#waybar { background-color: alpha(@bg, 0.92); border-radius: 7px; border-left: 4px solid @accent; border-right: 4px solid @accent; }
+#workspaces { margin-left: 8px; }
+#workspaces button { padding: 0 6px; min-width: 0.8rem; }
+#workspaces button label { font-size: 12px; color: @muted; }
+#workspaces button.active label { font-size: 15px; color: @accent; }
+#clock.simpleclock { color: @accent2; font-weight: 800; }
+#memory { color: @magenta; } #pulseaudio { color: @cyan; } #battery { color: @green; }
+#mpris, #mpris.playing { color: @blue; }
+#clock { color: @dim; margin-right: 6px; }

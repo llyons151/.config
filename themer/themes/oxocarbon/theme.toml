@@ -1,0 +1,37 @@
+name = "Oxocarbon"
+tagline = "Black tree, hot pink sky"
+order = 9
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#161616"
+surface = "#1e1e1e"
+surface2 = "#2a2a2a"
+border = "#484848"
+fg = "#f2f4f8"
+dim = "#c1c7cd"
+muted = "#878d96"
+accent = "#ff7eb6"
+accent2 = "#be95ff"
+red = "#ff6f91"
+green = "#42be65"
+yellow = "#ffd28a"
+blue = "#78a9ff"
+magenta = "#be95ff"
+cyan = "#3ddbd9"
+[hypr]
+gaps_in = 5
+gaps_out = 12
+border_size = 2
+border = ["#ff7eb6", "#ee5396"]
+rounding = 4
+shadow_range = 24
+shadow = "00000088"
+blur = 8
+[bar]
+height = 36
+margin = [10, 12]
+[kitty]
+opacity = 0.9
+[gtk]
+accent = "pink"
+icons = "Papirus-Dark"

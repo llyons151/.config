@@ -1,0 +1,13 @@
+
+/* flush frost bar, coloured underlines */
+window#waybar { background-color: @bg; }
+#workspaces button { padding: 0 11px; border-bottom: 3px solid transparent; }
+#workspaces button.active { background-color: @surface2; border-bottom: 3px solid @accent; }
+#workspaces button.active label { color: @accent; font-weight: 800; }
+#clock, #mpris, #memory, #pulseaudio, #battery { margin: 0 5px; padding: 0 9px; border-bottom: 3px solid transparent; }
+#clock.simpleclock { border-bottom-color: @accent; font-weight: 800; }
+#mpris { border-bottom-color: @green; }
+#memory { border-bottom-color: @accent2; }
+#pulseaudio { border-bottom-color: @blue; }
+#battery { border-bottom-color: @yellow; }
+#clock { border-bottom-color: @magenta; }

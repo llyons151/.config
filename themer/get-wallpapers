@@ -1,0 +1,16 @@
+#!/bin/bash
+# Download the theme wallpapers listed in wallpapers.tsv (skips ones already here). Needs curl and ImageMagick.
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+fail=0
+while IFS=$'\t' read -r theme file url; do
+  out="themes/$theme/$file"
+  [ -s "$out" ] && continue
+  tmp=$(mktemp)
+  if curl -fsSL -m 120 "$url" -o "$tmp" && magick "$tmp[0]" -resize '3840x>' -quality 95 "$out" && [ -s "$out" ]; then
+    echo "ok   $theme"
+  else
+    echo "FAIL $theme  $url"; fail=1
+  fi
+  rm -f "$tmp"
+done < wallpapers.tsv
+exit $fail

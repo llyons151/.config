@@ -1,0 +1,10 @@
+
+/* near-invisible bar, everything orbits a golden clock */
+#workspaces, .modules-right { background-color: alpha(@surface, 0.80); border-radius: 18px; padding: 0 10px; }
+#workspaces button { padding: 0 5px; min-width: 0.8rem; }
+#workspaces button label { font-size: 12px; color: @muted; }
+#workspaces button.active label { font-size: 15px; color: @accent; }
+#clock.simpleclock { background-color: @accent; color: @bg; font-weight: 800; border-radius: 18px; padding: 0 22px; }
+#mpris, #mpris.playing { color: @green; }
+#memory { color: @magenta; } #pulseaudio { color: @blue; } #battery { color: @cyan; } #clock { color: @accent; }
+tooltip { border-radius: 14px; }

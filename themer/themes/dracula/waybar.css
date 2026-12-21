@@ -1,0 +1,15 @@
+
+/* outlined capsules */
+#workspaces, #window, #clock, #mpris, #memory, #pulseaudio, #battery, #custom-opensky {
+  background-color: @bg; border: 2px solid @surface2; border-radius: 18px; margin: 0 6px 0 0; padding: 0 13px; }
+#workspaces { padding: 0 5px; border-color: @accent; }
+#workspaces button { padding: 0 8px; }
+#workspaces button.active label { color: @accent2; font-weight: 900; }
+window#waybar.empty #window { background-color: transparent; border-color: transparent; }
+#clock.simpleclock { border-color: @accent2; color: @accent2; font-weight: 800; }
+#mpris { border-color: @green; color: @green; }
+#memory { border-color: @cyan; color: @cyan; }
+#pulseaudio { border-color: @yellow; color: @yellow; }
+#battery { border-color: @green; color: @green; }
+#clock { border-color: @accent; color: @accent; margin-right: 0; }
+tooltip { border-radius: 14px; border-color: @accent; }

@@ -1,0 +1,18 @@
+
+/* one soft floating bar with inset chips */
+window#waybar { background-color: @bg; border-radius: 14px; }
+#workspaces { margin: 6px 0 6px 6px; padding: 0 4px; border-radius: 10px; background-color: @surface; }
+#workspaces button { padding: 0 8px; min-width: 0.8rem; }
+#workspaces button label { font-size: 12px; color: @muted; }
+#workspaces button:hover label { color: @fg; }
+#workspaces button.active label { color: @accent; font-size: 15px; }
+#window { padding: 0 14px; }
+#clock.simpleclock { background-color: transparent; color: @fg; font-weight: 800; }
+#mpris, #memory, #pulseaudio, #battery { margin: 6px 0; padding: 0 12px; background-color: @surface; }
+#mpris { border-radius: 10px; margin-right: 6px; }
+#mpris, #mpris.playing { color: @cyan; }
+#memory { color: @accent2; border-radius: 10px 0 0 10px; }
+#pulseaudio { color: @blue; }
+#battery { color: @yellow; border-radius: 0 10px 10px 0; }
+#clock { margin: 6px; padding: 0 14px; border-radius: 10px; background-color: @accent; color: @surface; font-weight: 700; }
+tooltip { border-radius: 10px; }

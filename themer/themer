@@ -1,0 +1,1168 @@
+#!/usr/bin/python3 -I
+"""themer - switch the whole desktop between themes, with one clean transition.
+
+  themer                 open the picker (SUPER+SHIFT+T)
+  themer next | prev     cycle themes (SUPER+ALT+T)
+  themer set NAME        switch to a theme ("original" = your normal setup)
+  themer original        same as: themer set original
+  themer list | status   show themes / the active one
+  themer boot            used at login by hyprland.lua
+  themer wallpaper PATH  change the wallpaper of the active theme (used by waypaper)
+  themer check           validate every theme without touching anything
+  Add --no-anim to skip the transition.
+
+How it stays safe
+  "original" is not a theme file. When you leave it, the files themer is about to change
+  are saved, and when you come back they are put back exactly as they were. Themes live in
+  ~/.config/themer/themes/NAME/. Log and saved files: ~/.local/state/themer/.
+"""
+import base64, fcntl, json, os, re, shutil, signal, subprocess, sys, time, tomllib
+from pathlib import Path
+
+HOME = Path.home()
+CONF = HOME / ".config"
+ROOT = CONF / "themer"
+THEMES = ROOT / "themes"
+CUR = ROOT / "current"
+STATE = HOME / ".local/state/themer"
+CACHE = HOME / ".cache/themer"
+SNAP = STATE / "original.json"
+STATE_FILE = STATE / "state.json"
+LOG = STATE / "themer.log"
+FOCUS_FILE = Path("/tmp/hypr_focus_mode")
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+SELF = str(Path(__file__).resolve())
+ORIGINAL = "original"
+
+WAYBAR_CSS = CONF / "waybar/style.css"
+WAYBAR_CFG = CONF / "waybar/config.jsonc"
+WOFI_CSS = CONF / "wofi/style.css"
+WOFI_CFG = CONF / "wofi/config"
+KDE_SCHEME = HOME / ".local/share/color-schemes/Themer.colors"
+GTK3_CSS = CONF / "gtk-3.0/gtk.css"
+GTK4_CSS = CONF / "gtk-4.0/gtk.css"
+GTK4_DARK = CONF / "gtk-4.0/gtk-dark.css"
+KDE = CONF / "kdeglobals"
+DOLPHIN = CONF / "dolphinrc"
+HERDR = CONF / "herdr/config.toml"
+VESKTOP = CONF / "vesktop/settings/quickCss.css"
+ZATHURA = CONF / "zathura/zathurarc"
+VSCODE = CONF / "Code/User/settings.json"
+WAYPAPER = CONF / "waypaper/config.ini"
+ADW4 = "/usr/share/themes/adw-gtk3-dark/gtk-4.0/gtk.css"
+GSET = "org.gnome.desktop.interface"
+GKEYS = ("accent-color", "icon-theme")
+
+
+# ---------------------------------------------------------------- helpers
+def log(msg):
+    STATE.mkdir(parents=True, exist_ok=True)
+    if LOG.exists() and LOG.stat().st_size > 300_000:
+        LOG.replace(LOG.with_suffix(".log.1"))
+    with LOG.open("a") as f:
+        f.write(f"{time.strftime('%F %T')} {msg}\n")
+
+
+def run(*cmd, timeout=4):
+    try:
+        p = subprocess.run([str(c) for c in cmd], capture_output=True, text=True,
+                           timeout=timeout, stdin=subprocess.DEVNULL)
+        return p.returncode, (p.stdout + p.stderr).strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 1, str(e)
+
+
+def write(path, text):
+    """Atomic write, so an app reloading mid-write never sees half a file."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    mode = path.stat().st_mode & 0o777 if path.exists() and not path.is_symlink() else 0o644
+    tmp = path.with_name(f".{path.name}.themer-tmp")
+    tmp.write_bytes(text if isinstance(text, bytes) else text.encode())
+    tmp.chmod(mode)
+    os.replace(tmp, path)
+
+
+def load_json(path, default):
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def get_state():
+    return {"theme": ORIGINAL, "wallpapers": {}} | load_json(STATE_FILE, {})
+
+
+def put_state(st):
+    write(STATE_FILE, json.dumps(st, indent=2))
+
+
+def theme_names():
+    return sorted((p.parent.name for p in THEMES.glob("*/theme.toml")),
+                  key=lambda n: (load_theme(n).get("order", 99), n))
+
+
+def load_theme(name):
+    d = THEMES / name
+    t = tomllib.loads((d / "theme.toml").read_text())
+    t["id"], t["dir"] = name, d
+    return t
+
+
+def wallpaper_of(t, st=None):
+    custom = (st or get_state())["wallpapers"].get(t["id"])
+    if custom and Path(custom).is_file():
+        return custom
+    return str(t["dir"] / t["wallpaper"])
+
+
+def rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def mix(a, b, k):
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * k) for x, y in zip(rgb(a), rgb(b)))
+
+
+def lum(h):
+    v = [(c / 255) / 12.92 if c <= 10 else ((c / 255 + .055) / 1.055) ** 2.4 for c in rgb(h)]
+    return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+
+
+def contrast(a, b):
+    a, b = sorted((lum(a), lum(b)), reverse=True)
+    return (a + .05) / (b + .05)
+
+
+def on(h, c):
+    """Readable text colour on top of h."""
+    return c["bg"] if contrast(h, c["bg"]) >= contrast(h, "#ffffff") else "#ffffff"
+
+
+# ---------------------------------------------------------------- saving / restoring files
+def grab(path):
+    if path.is_symlink():
+        return {"kind": "link", "to": os.readlink(path)}
+    if path.is_file():
+        return {"kind": "file", "data": base64.b64encode(path.read_bytes()).decode()}
+    return {"kind": "none"}
+
+
+def put_back(path, s):
+    if s["kind"] == "none":
+        path.unlink(missing_ok=True)
+        if path in (ZATHURA, firefox_chrome()):  # folders that only existed for themer's file
+            try:
+                path.parent.rmdir()  # refuses unless empty
+            except OSError:
+                pass
+    elif s["kind"] == "link":
+        path.unlink(missing_ok=True)
+        path.symlink_to(s["to"])
+    else:
+        write(path, base64.b64decode(s["data"]))
+
+
+def snap_text(s):
+    return base64.b64decode(s["data"]).decode() if s["kind"] == "file" else ""
+
+
+def firefox_chrome():
+    """userChrome.css of the default Firefox profile, if there is one."""
+    for base in (CONF / "mozilla/firefox", HOME / ".mozilla/firefox"):
+        try:
+            m = re.search(r"^Default=(.+)$", (base / "installs.ini").read_text(), re.M)
+        except OSError:
+            continue
+        if m and (base / m[1]).is_dir():
+            return base / m[1] / "chrome/userChrome.css"
+    return None
+
+
+WHOLE = [WAYBAR_CSS, WAYBAR_CFG, WOFI_CSS, WOFI_CFG, KDE_SCHEME, GTK3_CSS, GTK4_CSS, GTK4_DARK, VESKTOP, ZATHURA]
+
+
+def whole_files():
+    ff = firefox_chrome()
+    return WHOLE + ([ff] if ff else [])
+
+
+def take_snapshot():
+    files = {str(p): grab(p) for p in [*whole_files(), KDE, DOLPHIN, HERDR, VSCODE]}
+    gs = {k: run("gsettings", "get", GSET, k)[1] for k in GKEYS}
+    m = re.search(r"^wallpaper\s*=\s*(.+)$", WAYPAPER.read_text(), re.M) if WAYPAPER.exists() else None
+    write(SNAP, json.dumps({"files": files, "gsettings": gs, "wallpaper": m[1].strip() if m else ""}))
+
+
+# ---------------------------------------------------------------- section editing (keeps the rest of a file)
+def split_sections(text):
+    """[(header line or None, body)], and joining the pieces gives back the exact text."""
+    out, head, buf = [], None, []
+    for line in text.splitlines(keepends=True):
+        if re.match(r"^\[", line):
+            out.append((head, "".join(buf)))
+            head, buf = line, []
+        else:
+            buf.append(line)
+    out.append((head, "".join(buf)))
+    return out
+
+
+def swap_sections(current, source, match):
+    """Return `current` with the bodies of matching sections taken from `source`."""
+    src = {h.strip(): b for h, b in split_sections(source) if h and match(h.strip())}
+    out, seen = [], set()
+    for h, b in split_sections(current):
+        k = h.strip() if h else None
+        if k and match(k):
+            if k not in src:
+                continue
+            b = src[k]
+            seen.add(k)
+        out.append((h or "") + b)
+    text = "".join(out)
+    for k, b in src.items():
+        if k not in seen:
+            text = text.rstrip("\n") + f"\n\n{k}\n{b}"
+    return text
+
+
+def is_kde_color(h):
+    return h.startswith("[Colors:") or h in ("[WM]", "[General]", "[Icons]")
+
+
+def is_herdr_theme(h):
+    return h in ("[theme]", "[theme.custom]")
+
+
+# ---------------------------------------------------------------- generators, one per app
+def gen_hypr(t):
+    c, h = t["colors"], t["hypr"]
+    act = ", ".join(f'"rgba({x.lstrip("#")}ff)"' for x in h["border"])
+    return f"""-- Generated by themer for "{t['name']}". Edit themes/{t['id']}/theme.toml instead.
+hl.config({{
+    general = {{
+        gaps_in = {h['gaps_in']}, gaps_out = {h['gaps_out']}, border_size = {h['border_size']},
+        col = {{
+            active_border   = {{ colors = {{ {act} }}, angle = {h.get('angle', 45)} }},
+            inactive_border = "rgba({h.get('inactive', c['surface2']).lstrip('#')}ff)",
+        }},
+    }},
+    decoration = {{
+        rounding = {h['rounding']},
+        shadow = {{ enabled = true, range = {h['shadow_range']}, render_power = 3, color = "rgba({h['shadow']})" }},
+        blur = {{ enabled = true, size = {h['blur']}, passes = 3 }},
+    }},
+}})
+"""
+
+
+def ansi(c):
+    norm = [c["surface2"], c["red"], c["green"], c["yellow"], c["blue"], c["magenta"], c["cyan"], c["dim"]]
+    return norm + [c["muted"]] + [mix(x, "#ffffff", .22) for x in norm[1:7]] + [c["fg"]]
+
+
+def gen_kitty(t):
+    c = t["colors"]
+    rows = [f"# Generated by themer: {t['name']}",
+            f"foreground {c['fg']}", f"background {c['bg']}",
+            f"background_opacity {t['kitty']['opacity']}",
+            f"cursor {c['accent']}", f"cursor_text_color {c['bg']}",
+            f"selection_foreground {c['bg']}", f"selection_background {c['accent']}",
+            f"url_color {c['accent2']}",
+            f"tab_bar_background {c['surface']}",
+            f"active_tab_foreground {on(c['accent'], c)}", f"active_tab_background {c['accent']}",
+            f"inactive_tab_foreground {c['dim']}", f"inactive_tab_background {c['surface2']}"]
+    rows += [f"color{i} {x}" for i, x in enumerate(ansi(c))]
+    return "\n".join(rows) + "\n"
+
+
+def gen_tmux(t):
+    c = t["colors"]
+    return f"""# Generated by themer: {t['name']}
+set -g status-style 'fg={c['fg']},bg={c['surface']}'
+setw -g window-status-style 'fg={c['dim']},bg={c['surface']}'
+setw -g window-status-current-style 'fg={on(c['accent'], c)},bg={c['accent']},bold'
+set -g pane-border-style 'fg={c['border']}'
+set -g pane-active-border-style 'fg={c['accent']}'
+"""
+
+
+def gen_nvim(t):
+    c = t["colors"]
+    pal = dict(bg=c["bg"], fg=c["fg"], muted=c["dim"], blue=c["blue"], cyan=c["cyan"], green=c["green"],
+               purple=c["magenta"], red=c["red"], yellow=c["yellow"],
+               add=mix(c["bg"], c["green"], .22), delete=mix(c["bg"], c["red"], .22),
+               change=mix(c["bg"], c["blue"], .22))
+    # Your own "codex" colorscheme stays the single source of the highlight groups:
+    # load it with this palette swapped in, so plugins stay covered exactly as you set them up.
+    extra = {"#647180": c["muted"], "#282E36": c["surface"], "#39424C": c["border"], "#4D5966": c["muted"],
+             "#3A4859": c["surface2"], "#405365": c["border"], "#292F38": c["surface"], "#303844": c["surface2"],
+             "#252B33": c["surface"], "#495462": c["border"], "#3B5266": mix(c["bg"], c["blue"], .38)}
+    subs = "\n".join(f'  ["{k}"] = "{v}",' for k, v in extra.items())
+    palette = "\n".join(f'  {k} = "{v}",' for k, v in pal.items())
+    return f"""-- Generated by themer: {t['name']}
+local path = vim.fn.stdpath("config") .. "/colors/codex.lua"
+local f = io.open(path, "r")
+if not f then return end
+local src = f:read("*a")
+f:close()
+local pal = {{
+{palette}
+}}
+local subs = {{
+{subs}
+}}
+src = src:gsub("local p = (%b{{}})", function(tbl)
+  return "local p = " .. (tbl:gsub('(%w+) = "#%x%x%x%x%x%x"', function(k)
+    if pal[k] then return k .. ' = "' .. pal[k] .. '"' end
+  end))
+end, 1)
+src = src:gsub("#%x%x%x%x%x%x", function(h) return subs[h:upper()] or subs[h] end)
+local chunk = loadstring(src, "themer")
+if chunk then
+  chunk()
+  vim.g.colors_name = "themer"
+  local accent = "{c['accent']}"
+  vim.api.nvim_set_hl(0, "CursorLineNr", {{ fg = accent, bold = true }})
+  vim.api.nvim_set_hl(0, "FloatBorder", {{ fg = accent, bg = "NONE" }})
+  vim.api.nvim_set_hl(0, "Keyword", {{ fg = accent }})
+  vim.api.nvim_set_hl(0, "Statement", {{ fg = accent }})
+end
+"""
+
+
+def gen_waybar(t):
+    c = t["colors"]
+    alias = {"panel": "surface", "panel_hi": "surface2", "border_hi": "accent", "text": "fg",
+             "text_hi": "fg", "text_dim": "dim"}
+    defs = "".join(f"@define-color {k} {v};\n" for k, v in c.items())
+    defs += "".join(f"@define-color {k} {c[v]};\n" for k, v in alias.items())
+    return (f"/* Generated by themer: {t['name']}. Edit themer/themes/{t['id']}/waybar.css instead. */\n"
+            + defs + (ROOT / "waybar.common.css").read_text() + (t["dir"] / "waybar.css").read_text())
+
+
+def gen_waybar_cfg(t, base):
+    """Your own modules and click actions, with the theme's bar shape on top."""
+    c, b = t["colors"], t["bar"]
+    d = json.loads(base)
+    d |= {"height": b["height"], "spacing": b.get("spacing", 0), "margin-top": b["margin"][0],
+          "margin-left": b["margin"][1], "margin-right": b["margin"][1]}
+    for k in ("modules-left", "modules-center", "modules-right"):
+        d[k] = [m for m in d.get(k, []) if m != "custom/sep"]
+    ws = d.setdefault("hyprland/workspaces", {})
+    if b.get("workspaces"):
+        ws |= {"format": "{icon}", "format-icons": b["workspaces"]}
+    d.setdefault("hyprland/window", {}).update({"max-length": 48, "separate-outputs": True})
+    fmt = d.get("clock", {}).get("calendar", {}).get("format")
+    if fmt:
+        fmt |= {"months": f"<span color='{c['accent']}'><b>{{}}</b></span>",
+                "today": f"<span color='{c['accent2']}'><b><u>{{}}</u></b></span>",
+                "weekdays": f"<span color='{c['dim']}'><b>{{}}</b></span>"}
+    return json.dumps(d, indent=4, ensure_ascii=False) + "\n"
+
+
+def gen_wofi_cfg(base):
+    keep = [x for x in base.splitlines() if x.split("=")[0].strip() not in
+            ("allow_images", "image_size", "width", "height", "hide_scroll", "prompt")]
+    return "\n".join(keep + ["width=560", "height=470", "allow_images=true", "image_size=26",
+                             "hide_scroll=true", "prompt=Search"]) + "\n"
+
+
+def gen_wofi(t):
+    c, r = t["colors"], t["hypr"]["rounding"]
+    ri = max(0, r - 4)
+    return f"""/* Generated by themer: {t['name']} */
+* {{ font-family: "JetBrainsMono Nerd Font", monospace; font-size: 15px; }}
+window {{ background-color: {c['bg']}; border: none; border-radius: {r}px; }}
+#outer-box {{ margin: 0; padding: 18px; background-color: {c['bg']}; border-radius: {r}px; }}
+#input {{
+  margin: 0 0 12px 0; padding: 11px 14px;
+  background-color: {c['surface']}; background-image: none; color: {c['fg']}; caret-color: {c['accent']};
+  border: 1px solid {c['border']}; border-radius: {ri}px; box-shadow: none;
+}}
+#input:focus {{ border-color: {c['accent']}; }}
+#input image {{ color: {c['accent']}; }}
+#inner-box, #scroll {{ background-color: transparent; }}
+#entry {{ margin: 2px 0; padding: 9px 12px; border: none; border-radius: {ri}px; background-color: transparent; }}
+#entry:nth-child(even) {{ background-color: transparent; }}
+#entry:selected {{ background-color: {c['surface2']}; border: none; padding: 9px 12px; box-shadow: none; outline: none; }}
+#img {{ margin-right: 12px; }}
+expander arrow {{ color: {c['muted']}; }}
+#text {{ color: {c['dim']}; padding: 0; }}
+#text:selected {{ color: {c['accent']}; font-weight: bold; }}
+"""
+
+
+def gtk_colors(t):
+    c = t["colors"]
+    acc_fg = on(c["accent"], c)
+    d = {"accent_color": c["accent"], "accent_bg_color": c["accent"], "accent_fg_color": acc_fg,
+         "destructive_color": c["red"], "error_color": c["red"], "success_color": c["green"], "warning_color": c["yellow"],
+         "window_bg_color": c["bg"], "window_fg_color": c["fg"],
+         "view_bg_color": c["surface"], "view_fg_color": c["fg"],
+         "headerbar_bg_color": c["surface"], "headerbar_fg_color": c["fg"], "headerbar_backdrop_color": c["bg"],
+         "headerbar_border_color": c["border"],
+         "sidebar_bg_color": c["surface"], "sidebar_fg_color": c["fg"], "sidebar_backdrop_color": c["bg"],
+         "sidebar_border_color": c["border"],
+         "card_bg_color": c["surface2"], "card_fg_color": c["fg"],
+         "dialog_bg_color": c["surface"], "dialog_fg_color": c["fg"],
+         "popover_bg_color": c["surface2"], "popover_fg_color": c["fg"],
+         "panel_bg_color": c["surface"], "panel_fg_color": c["fg"]}
+    old = {"theme_bg_color": c["bg"], "theme_fg_color": c["fg"], "theme_base_color": c["surface"],
+           "theme_text_color": c["fg"], "theme_selected_bg_color": c["accent"], "theme_selected_fg_color": acc_fg,
+           "theme_unfocused_bg_color": c["bg"], "theme_unfocused_fg_color": c["fg"],
+           "theme_unfocused_base_color": c["surface"], "theme_unfocused_text_color": c["fg"],
+           "theme_unfocused_selected_bg_color": c["accent"], "theme_unfocused_selected_fg_color": acc_fg,
+           "borders": c["border"], "unfocused_borders": c["border"]}
+    return d, old
+
+
+def gen_gtk3(t):
+    d, old = gtk_colors(t)
+    return f"/* Generated by themer: {t['name']} */\n" + "".join(
+        f"@define-color {k} {v};\n" for k, v in (d | old).items())
+
+
+def gen_gtk4(t):
+    d, old = gtk_colors(t)
+    imp = f'@import url("file://{ADW4}");\n' if Path(ADW4).exists() else ""
+    root = "".join(f"  --{k.replace('_', '-')}: {v};\n" for k, v in d.items())
+    return (f"/* Generated by themer: {t['name']} */\n{imp}"
+            + "".join(f"@define-color {k} {v};\n" for k, v in (d | old).items()) + f":root {{\n{root}}}\n")
+
+
+def gen_kde(t):
+    c = t["colors"]
+    n = lambda h: ",".join(map(str, rgb(h)))
+
+    def group(bg, alt, fg=c["fg"]):
+        return "".join(f"{k}={n(v)}\n" for k, v in dict(
+            BackgroundAlternate=alt, BackgroundNormal=bg, DecorationFocus=c["accent"], DecorationHover=c["accent"],
+            ForegroundActive=c["accent"], ForegroundInactive=c["dim"], ForegroundLink=c["blue"],
+            ForegroundNegative=c["red"], ForegroundNeutral=c["yellow"], ForegroundNormal=fg,
+            ForegroundPositive=c["green"], ForegroundVisited=c["magenta"]).items()) + "\n"
+
+    sel = on(c["accent"], c)
+    s = {"Button": group(c["surface2"], c["surface"]), "Complementary": group(c["bg"], c["surface"]),
+         "Header": group(c["surface"], c["bg"]), "Selection": group(c["accent"], c["accent2"], sel).replace(
+             f"ForegroundActive={n(c['accent'])}", f"ForegroundActive={n(sel)}").replace(
+             f"ForegroundInactive={n(c['dim'])}", f"ForegroundInactive={n(sel)}"),
+         "Tooltip": group(c["surface2"], c["surface"]), "View": group(c["bg"], c["surface"]),
+         "Window": group(c["surface"], c["surface2"])}
+    out = "".join(f"[Colors:{k}]\n{v}" for k, v in s.items())
+    return out + (f"[WM]\nactiveBackground={n(c['surface'])}\nactiveBlend={n(c['fg'])}\nactiveForeground={n(c['fg'])}\n"
+                  f"inactiveBackground={n(c['bg'])}\ninactiveBlend={n(c['dim'])}\ninactiveForeground={n(c['dim'])}\n\n"
+                  "[General]\nColorScheme=Themer\nName=Themer\nshadeSortColumn=true\n\n"
+                  f"[Icons]\nTheme={t['gtk']['icons']}\n\n")
+
+
+def gen_herdr(t):
+    c = t["colors"]
+    # Same meaning as your own colours: working = green, idle = grey, done = blue.
+    tok = dict(accent=c["accent"], sidebar_bg=c["surface"], active_row_bg=c["surface2"], selection_bg=c["border"],
+               panel_bg="reset", surface0=c["surface2"], surface1=c["border"], surface_dim=c["surface"],
+               overlay0=c["muted"], overlay1=c["dim"], text=c["fg"], subtext0=c["dim"], mauve=c["magenta"],
+               red=c["red"], blue=c["blue"], peach=c["accent2"],
+               yellow=c["green"], green=c["muted"], teal=c["blue"])
+    return ('[theme]\nname = "catppuccin"\nauto_switch = false\n\n[theme.custom]\n'
+            + "".join(f'{k} = "{v}"\n' for k, v in tok.items()))
+
+
+def gen_discord(t):
+    c = t["colors"]
+    v = {"background-base-lowest": c["bg"], "background-base-lower": c["surface"], "background-base-low": c["surface"],
+         "background-surface-high": c["surface2"], "background-surface-higher": c["surface2"],
+         "background-surface-highest": c["border"], "chat-background-default": c["surface2"],
+         "background-primary": c["surface"], "background-secondary": c["bg"], "background-secondary-alt": c["bg"],
+         "background-tertiary": c["bg"], "background-floating": c["surface2"], "channeltextarea-background": c["surface2"],
+         "modal-background": c["surface"], "bg-overlay-chat": c["surface"], "bg-overlay-app-frame": c["bg"],
+         "border-subtle": c["border"], "border-faint": c["border"], "border-normal": c["border"],
+         "text-default": c["fg"], "text-normal": c["fg"], "text-strong": c["fg"], "text-muted": c["dim"],
+         "text-secondary": c["dim"], "text-link": c["blue"], "header-primary": c["fg"], "header-secondary": c["dim"],
+         "channels-default": c["dim"], "channel-icon": c["dim"], "interactive-normal": c["dim"],
+         "interactive-hover": c["fg"], "interactive-active": c["fg"], "interactive-muted": c["muted"],
+         "brand-500": c["accent"], "brand-560": c["accent"], "brand-experiment": c["accent"],
+         "control-primary-background-default": c["accent"], "control-primary-text-default": on(c["accent"], c)}
+    body = "".join(f"  --{k}: {x} !important;\n" for k, x in v.items())
+    return (f"/* Generated by themer: {t['name']} */\n"
+            f":root, .theme-dark, .theme-darker, .theme-midnight, .visual-refresh {{\n{body}}}\n")
+
+
+def gen_firefox(t):
+    c = t["colors"]
+    acc = c["accent"]
+    v = {"toolbox-background-color": c["bg"], "toolbox-background-color-inactive": c["bg"],
+         "toolbox-text-color": c["dim"], "toolbox-text-color-inactive": c["muted"],
+         "toolbar-background-color": c["surface"], "toolbar-text-color": c["fg"],
+         "tab-selected-background-color": c["surface2"], "tab-background-color-selected": c["surface2"],
+         "tab-selected-textcolor": c["fg"], "tab-text-color-selected": c["fg"],
+         "toolbar-field-background-color": c["bg"], "toolbar-field-background-color-focus": c["bg"],
+         "toolbar-field-text-color": c["fg"], "toolbar-field-text-color-focus": c["fg"],
+         "toolbar-field-border-color": c["border"], "toolbar-field-border-color-focus": acc,
+         "urlbar-background-color": c["bg"], "urlbar-background-color-focus": c["bg"],
+         "urlbar-box-background-color": c["surface2"], "urlbar-box-text-color": c["fg"],
+         "urlbarview-background-color-selected": c["surface2"], "urlbarview-text-color-selected": c["fg"],
+         "panel-background-color": c["surface"], "panel-text-color": c["fg"], "panel-border-color": c["border"],
+         "panel-separator-color": c["border"], "sidebar-background-color": c["surface"], "sidebar-text-color": c["fg"],
+         "sidebar-border-color": c["border"], "chrome-content-separator-color": c["border"],
+         "toolbarbutton-icon-fill": c["dim"], "toolbarbutton-background-color-hover": c["surface2"],
+         "color-accent-primary": acc, "focus-outline-color": acc}
+    body = "".join(f"  --{k}: {x} !important;\n" for k, x in v.items())
+    return (f"/* Generated by themer: {t['name']}. Firefox reads this when it starts. */\n:root {{\n{body}}}\n"
+            f"#navigator-toolbox {{ background-color: {c['bg']} !important; color: {c['dim']} !important; }}\n"
+            f"#nav-bar, #PersonalToolbar {{ background-color: {c['surface']} !important; color: {c['fg']} !important; }}\n"
+            f".tab-background[selected] {{ background-color: {c['surface2']} !important; "
+            f"box-shadow: inset 0 -2px 0 {acc} !important; }}\n"
+            f".tabbrowser-tab[selected] .tab-label {{ color: {c['fg']} !important; }}\n")
+
+
+def gen_vscode(t):
+    c = t["colors"]
+    acc_fg = on(c["accent"], c)
+    names = ["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White"]
+    a = ansi(c)
+    v = {"editor.background": c["bg"], "editor.foreground": c["fg"], "editorLineNumber.foreground": c["muted"],
+         "editorLineNumber.activeForeground": c["accent"], "editorCursor.foreground": c["accent"],
+         "editor.selectionBackground": c["border"], "editor.lineHighlightBackground": c["surface"],
+         "editorWidget.background": c["surface"], "editorSuggestWidget.selectedBackground": c["surface2"],
+         "sideBar.background": c["surface"], "sideBar.foreground": c["dim"], "sideBar.border": c["border"],
+         "sideBarSectionHeader.background": c["surface"],
+         "activityBar.background": c["bg"], "activityBar.foreground": c["accent"],
+         "activityBar.inactiveForeground": c["muted"], "activityBarBadge.background": c["accent"],
+         "activityBarBadge.foreground": acc_fg, "statusBar.background": c["surface"], "statusBar.foreground": c["dim"],
+         "statusBar.noFolderBackground": c["surface"], "statusBarItem.remoteBackground": c["accent"],
+         "statusBarItem.remoteForeground": acc_fg, "titleBar.activeBackground": c["bg"],
+         "titleBar.activeForeground": c["fg"], "titleBar.inactiveBackground": c["bg"],
+         "titleBar.inactiveForeground": c["muted"], "tab.activeBackground": c["surface2"],
+         "tab.activeForeground": c["fg"], "tab.activeBorderTop": c["accent"], "tab.inactiveBackground": c["surface"],
+         "tab.inactiveForeground": c["dim"], "tab.border": c["bg"], "editorGroupHeader.tabsBackground": c["surface"],
+         "panel.background": c["bg"], "panel.border": c["border"], "panelTitle.activeBorder": c["accent"],
+         "list.activeSelectionBackground": c["surface2"], "list.activeSelectionForeground": c["fg"],
+         "list.hoverBackground": c["surface2"], "list.inactiveSelectionBackground": c["surface2"],
+         "list.highlightForeground": c["accent"], "input.background": c["bg"], "input.foreground": c["fg"],
+         "input.border": c["border"], "dropdown.background": c["surface2"], "button.background": c["accent"],
+         "button.foreground": acc_fg, "focusBorder": c["accent"], "badge.background": c["accent"],
+         "badge.foreground": acc_fg, "progressBar.background": c["accent"], "terminal.background": c["bg"],
+         "terminal.foreground": c["fg"], "textLink.foreground": c["blue"], "quickInput.background": c["surface"],
+         "menu.background": c["surface"], "menu.foreground": c["fg"], "menu.selectionBackground": c["surface2"]}
+    v |= {f"terminal.ansi{n}": a[i] for i, n in enumerate(names)}
+    v |= {f"terminal.ansiBright{n}": a[i + 8] for i, n in enumerate(names)}
+    return v
+
+
+def gen_zathura(t, base):
+    c = t["colors"]
+    v = {"default-bg": c["bg"], "default-fg": c["fg"], "statusbar-bg": c["surface"], "statusbar-fg": c["fg"],
+         "inputbar-bg": c["surface"], "inputbar-fg": c["fg"], "completion-bg": c["surface"], "completion-fg": c["fg"],
+         "completion-highlight-bg": c["accent"], "completion-highlight-fg": on(c["accent"], c),
+         "notification-bg": c["surface"], "notification-fg": c["fg"], "highlight-color": c["accent2"],
+         "highlight-active-color": c["accent"], "index-bg": c["bg"], "index-fg": c["fg"],
+         "index-active-bg": c["surface2"], "index-active-fg": c["accent"],
+         "recolor-lightcolor": c["bg"], "recolor-darkcolor": c["fg"]}
+    base = base + "\n" if base and not base.endswith("\n") else base
+    return base + f"# Generated by themer: {t['name']}\n" + "".join(f'set {k} "{x}"\n' for k, x in v.items())
+
+
+# ---------------------------------------------------------------- applying
+VS_KEY = "workbench.colorCustomizations"
+
+
+def set_vscode(value, snap):
+    """Only touches one key. A settings file with comments (not plain JSON) is left alone."""
+    if not VSCODE.parent.is_dir():
+        return
+    text = VSCODE.read_text() if VSCODE.exists() else ""
+    cur = json.loads(text) if text.strip() else {}
+    old = json.loads(snap_text(snap)) if snap_text(snap).strip() else {}
+    if value is None:
+        if {k: v for k, v in cur.items() if k != VS_KEY} == {k: v for k, v in old.items() if k != VS_KEY}:
+            return put_back(VSCODE, snap)  # nothing else changed: exact original bytes
+        cur.pop(VS_KEY, None)
+        if VS_KEY in old:
+            cur[VS_KEY] = old[VS_KEY]
+    else:
+        cur[VS_KEY] = old.get(VS_KEY, {}) | value
+    write(VSCODE, json.dumps(cur, indent=4) + "\n")
+
+
+def signal_apps(name, sig):
+    """Signal only processes that really handle the signal; the default action would kill them."""
+    for p in Path("/proc").glob("[0-9]*"):
+        try:
+            if p.stat().st_uid != os.getuid() or (p / "comm").read_text().strip() not in name:
+                continue
+            st = (p / "status").read_text()
+            masks = [int(re.search(rf"^{k}:\s*(\w+)", st, re.M)[1], 16) for k in ("SigCgt", "SigBlk")]
+            if (masks[0] | masks[1]) >> (sig - 1) & 1:
+                os.kill(int(p.name), sig)
+        except (OSError, TypeError):
+            pass
+
+
+def eval_hypr(code):
+    rc, out = run("hyprctl", "eval", code)
+    if rc or (out and out != "ok"):
+        raise RuntimeError(out)
+
+
+def apply_hypr(t):
+    if t:
+        eval_hypr(f'dofile("{CUR}/hyprland.lua")')
+    else:
+        run("hyprctl", "reload")
+        if run("pgrep", "-x", "wayvnc")[0] == 0:  # vnc-toggle.sh "phone mode" survives a reload
+            eval_hypr('hl.monitor({ output = "eDP-2", mode = "1280x720@60", position = "1920x0", scale = 1 })')
+    if FOCUS_FILE.exists():
+        eval_hypr("hl.config({ general = { gaps_in = 0, gaps_out = 0, border_size = 0 } })")
+
+
+def waybar_visible():
+    return '"namespace": "waybar"' in run("hyprctl", "layers", "-j")[1]
+
+
+def reload_waybar():
+    signal_apps(("waybar", "waybar-real"), signal.SIGUSR2)
+    time.sleep(.15)
+    end = time.time() + 1.5
+    want = not FOCUS_FILE.exists()
+    while waybar_visible() != want and time.time() < end:
+        time.sleep(.05)
+    if waybar_visible() != want:  # same correction apply_wal.sh makes
+        signal_apps(("waybar", "waybar-real"), signal.SIGUSR1)
+
+
+def set_wallpaper(path, wait=0.0):
+    end = time.time() + wait
+    while run("swww", "query")[0] and time.time() < end:
+        time.sleep(.1)
+    rc, out = run("swww", "img", path, "--resize", "crop", "--transition-type", "none", timeout=15)
+    if rc:
+        raise RuntimeError(out)
+
+
+def reload_nvim(t):
+    code = f"dofile('{CUR}/nvim.lua')" if t else "vim.cmd('colorscheme codex')"
+    for s in RUNTIME.glob("nvim.*.0"):
+        run("nvim", "--server", s, "--remote-expr", f'luaeval("(function() {code} end)()")', timeout=1.5)
+
+
+def apply(name):
+    """Switch everything. Each app is its own step, so one failing never blocks the others."""
+    st = get_state()
+    t = None if name == ORIGINAL else load_theme(name)
+    if t is None and not SNAP.exists():
+        return []
+    if st["theme"] == ORIGINAL:
+        if t is None:
+            return []
+        take_snapshot()  # only ever taken while the original look is active
+    snap = json.loads(SNAP.read_text())
+    files = snap["files"]
+    failed = []
+
+    def step(label, fn):
+        try:
+            fn()
+        except Exception as e:  # noqa: BLE001 - logged, and the other apps still switch
+            failed.append(label)
+            log(f"FAILED {label} ({name}): {type(e).__name__}: {e}")
+
+    def config_files():
+        if t:
+            CUR.mkdir(parents=True, exist_ok=True)
+            for fn, gen in (("hyprland.lua", gen_hypr), ("kitty.conf", gen_kitty),
+                            ("tmux.conf", gen_tmux), ("nvim.lua", gen_nvim)):
+                write(CUR / fn, gen(t))
+            write(CUR / "name", name + "\n")
+        elif CUR.exists():
+            shutil.rmtree(CUR)
+
+    def whole(path, gen):
+        s = files.get(str(path), {"kind": "none"})
+        if t:
+            write(path, gen(t))
+        else:
+            put_back(path, s)
+
+    def sections(path, gen, match, check=None):
+        s = files[str(path)]
+        if s["kind"] != "file":
+            return
+        cur = path.read_text() if path.exists() else snap_text(s)
+        new = swap_sections(cur, gen(t) if t else snap_text(s), match)
+        if check:
+            check(new)
+        write(path, new)
+
+    step("theme files", config_files)
+    st["theme"] = name
+    put_state(st)
+
+    step("waybar css", lambda: whole(WAYBAR_CSS, gen_waybar))
+    step("waybar layout", lambda: whole(WAYBAR_CFG, lambda x: gen_waybar_cfg(x, snap_text(files[str(WAYBAR_CFG)]))))
+    step("wofi", lambda: whole(WOFI_CSS, gen_wofi))
+    step("wofi icons", lambda: whole(WOFI_CFG, lambda x: gen_wofi_cfg(snap_text(files[str(WOFI_CFG)]))))
+    step("kde scheme", lambda: whole(KDE_SCHEME, gen_kde))
+    step("gtk3", lambda: whole(GTK3_CSS, gen_gtk3))
+    step("gtk4", lambda: (whole(GTK4_CSS, gen_gtk4), whole(GTK4_DARK, gen_gtk4)))
+    if VESKTOP.parent.is_dir():
+        step("discord", lambda: whole(VESKTOP, gen_discord))
+    if shutil.which("zathura"):
+        step("zathura", lambda: whole(ZATHURA, lambda x: gen_zathura(x, snap_text(files[str(ZATHURA)]))))
+    ff = firefox_chrome()
+    if ff:
+        step("firefox", lambda: whole(ff, gen_firefox))
+    step("kde", lambda: sections(KDE, gen_kde, is_kde_color))
+    step("dolphin", lambda: sections(DOLPHIN, lambda _: "[UiSettings]\nColorScheme=Themer\n",
+                                     lambda h: h == "[UiSettings]"))
+    step("herdr config", lambda: sections(HERDR, gen_herdr, is_herdr_theme, tomllib.loads))
+    step("vscode", lambda: set_vscode(gen_vscode(t) if t else None, files[str(VSCODE)]))
+
+    # ---- now tell the running apps
+    def gsettings():
+        vals = {k: v.strip("'") for k, v in snap["gsettings"].items()}
+        if t:
+            vals |= {"accent-color": t["gtk"]["accent"], "icon-theme": t["gtk"]["icons"]}
+        for k, v in vals.items():
+            run("gsettings", "set", GSET, k, v)
+
+    def wall():
+        if t:
+            return set_wallpaper(wallpaper_of(t, st))
+        w = snap["wallpaper"]
+        if w:
+            if WAYPAPER.exists():  # waypaper may have been used while a theme was on
+                txt = WAYPAPER.read_text()
+                new = re.sub(r"^(wallpaper\s*=\s*).*$", lambda m: m[1] + w, txt, count=1, flags=re.M)
+                if new != txt:
+                    write(WAYPAPER, new)
+            set_wallpaper(os.path.expanduser(w))
+
+    def herdr():
+        if shutil.which("herdr") and (CONF / "herdr/herdr.sock").exists():
+            rc, out = run("herdr", "server", "reload-config", timeout=3)
+            if rc:
+                raise RuntimeError(out)
+
+    def tmux():
+        if run("tmux", "list-sessions")[0] == 0:
+            run("tmux", "source-file", CONF / "tmux/tmux.conf")
+
+    step("wallpaper", wall)
+    step("hyprland", lambda: apply_hypr(t))
+    step("kitty", lambda: signal_apps(("kitty",), signal.SIGUSR1))
+    step("waybar", reload_waybar)
+    step("gsettings", gsettings)
+    step("herdr", herdr)
+    step("tmux", tmux)
+    step("nvim", lambda: reload_nvim(t))
+    step("kde notify", lambda: run("dbus-send", "--session", "--type=signal", "/KGlobalSettings",
+                                   "org.kde.KGlobalSettings.notifyChange", "int32:0", "int32:0"))
+    log(f"applied {name}" + (f" (failed: {', '.join(failed)})" if failed else ""))
+    return failed
+
+
+# ---------------------------------------------------------------- single instance
+class Lock:
+    def __init__(self, name):
+        self.path = RUNTIME / f"themer-{name}.lock"
+
+    def take(self):
+        self.f = open(self.path, "a+")
+        try:
+            fcntl.flock(self.f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return False
+        self.f.truncate(0)
+        self.f.write(str(os.getpid()))
+        self.f.flush()
+        return True
+
+    def holder(self):
+        try:
+            return int(self.path.read_text())
+        except (OSError, ValueError):
+            return 0
+
+
+# ---------------------------------------------------------------- transition
+def import_gtk():
+    import gi
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("GtkLayerShell", "0.1")
+    gi.require_foreign("cairo")
+    from gi.repository import Gdk, GLib, Gtk, GtkLayerShell
+    if not Gtk.init_check()[0]:
+        raise RuntimeError("no display")
+    return Gtk, Gdk, GLib, GtkLayerShell
+
+
+def layer_window(Gtk, LS, monitor, namespace):
+    w = Gtk.Window()
+    LS.init_for_window(w)
+    LS.set_namespace(w, namespace)
+    LS.set_layer(w, LS.Layer.OVERLAY)
+    if monitor:
+        LS.set_monitor(w, monitor)
+    for e in (LS.Edge.TOP, LS.Edge.BOTTOM, LS.Edge.LEFT, LS.Edge.RIGHT):
+        LS.set_anchor(w, e, True)
+    LS.set_exclusive_zone(w, -1)
+    w.set_app_paintable(True)
+    v = w.get_screen().get_rgba_visual()
+    if v:
+        w.set_visual(v)
+    return w
+
+
+def transition(name):
+    """Freeze the screen as a picture, switch everything behind it, then open a growing circle."""
+    import cairo, io, math
+    from PIL import Image
+    Gtk, Gdk, GLib, LS = import_gtk()
+    signal.alarm(12)  # whatever happens, the picture can never stay on screen
+    accent = "#ffffff" if name == ORIGINAL else load_theme(name)["colors"]["accent"]
+    ar, ag, ab = (x / 255 for x in rgb(accent))
+    disp = Gdk.Display.get_default()
+    mons = [disp.get_monitor(i) for i in range(disp.get_n_monitors())]
+    foc = next((m for m in json.loads(run("hyprctl", "monitors", "-j")[1]) if m["focused"]), None)
+    geos = [m.get_geometry() for m in mons]
+    if foc:
+        ox, oy = foc["x"] + foc["width"] / foc["scale"] / 2, foc["y"] + foc["height"] / foc["scale"] / 2
+    else:
+        ox, oy = geos[0].x + geos[0].width / 2, geos[0].y + geos[0].height / 2
+    rmax = 60 + max(math.hypot(x - ox, y - oy) for g in geos
+                    for x in (g.x, g.x + g.width) for y in (g.y, g.y + g.height))
+    s = {"r": 0.0, "t0": None, "proc": None, "drawn": 0, "frames": 0}
+    dur = 0.85
+    wins = []
+
+    def shot(g):
+        raw = subprocess.run(["grim", "-t", "ppm", "-g", f"{g.x},{g.y} {g.width}x{g.height}", "-"],
+                             capture_output=True, timeout=4, check=True).stdout
+        im = Image.open(io.BytesIO(raw)).convert("RGBA")
+        buf = bytearray(im.tobytes("raw", "BGRa"))
+        surf = cairo.ImageSurface.create_for_data(buf, cairo.FORMAT_RGB24, im.width, im.height, im.width * 4)
+        surf.set_device_scale(im.width / g.width, im.height / g.height)
+        return surf
+
+    def draw(w, cr, surf, g):
+        cr.set_operator(cairo.OPERATOR_SOURCE)
+        r, cx, cy = s["r"], ox - g.x, oy - g.y
+        if r <= 0:
+            cr.set_source_surface(surf, 0, 0)
+            cr.paint()
+            s["drawn"] += 1
+            if s["proc"] is None and s["drawn"] >= len(wins):
+                s["proc"] = "soon"
+                GLib.timeout_add(50, start)
+            return True
+        cr.set_source_rgba(0, 0, 0, 0)
+        cr.paint()
+        cr.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+        cr.rectangle(0, 0, g.width, g.height)
+        cr.arc(cx, cy, r, 0, 2 * math.pi)
+        cr.set_source_surface(surf, 0, 0)
+        cr.fill()
+        cr.set_operator(cairo.OPERATOR_OVER)
+        fade = max(0.0, 1 - r / rmax)
+        for width, a in ((34, .05), (18, .10), (8, .20), (2.5, .85)):
+            cr.set_line_width(width)
+            cr.set_source_rgba(ar, ag, ab, a * min(1, fade * 2.5))
+            cr.arc(cx, cy, r, 0, 2 * math.pi)
+            cr.stroke()
+        return True
+
+    def start():
+        s["proc"] = subprocess.Popen([SELF, "_apply", name], stdin=subprocess.DEVNULL, start_new_session=True)
+        s["p0"] = time.monotonic()
+        GLib.timeout_add(20, wait)
+        return False
+
+    def wait():
+        if s["proc"].poll() is None and time.monotonic() - s["p0"] < 5:
+            return True
+        GLib.timeout_add(330, go)  # let windows settle into their new gaps, unseen
+        return False
+
+    def go():
+        wins[0].add_tick_callback(tick)
+        return False
+
+    def tick(_w, clock):
+        now = clock.get_frame_time() / 1e6
+        s["t0"] = s["t0"] or now
+        k = min(1.0, (now - s["t0"]) / dur)
+        e = 4 * k ** 3 if k < .5 else 1 - (-2 * k + 2) ** 3 / 2
+        s["r"] = max(.5, e * rmax)
+        s["frames"] += 1
+        for w in wins:
+            w.queue_draw()
+        if k >= 1:
+            log(f"transition {name}: {s['frames']} frames in {now - s['t0']:.2f}s")
+            GLib.timeout_add(20, Gtk.main_quit)
+            return False
+        return True
+
+    shots = [shot(g) for g in geos]
+    for m, g, surf in zip(mons, geos, shots):
+        w = layer_window(Gtk, LS, m, "themer")
+        w.connect("draw", draw, surf, g)
+        w.connect("realize", lambda w: w.input_shape_combine_region(cairo.Region()))  # clicks pass through
+        wins.append(w)
+    for w in wins:
+        w.show_all()
+
+    def never_drew():
+        if s["proc"] is None:
+            s["proc"] = "soon"
+            start()
+        return False
+    GLib.timeout_add(700, never_drew)
+    Gtk.main()
+
+
+def switch(name, anim=True):
+    if name != ORIGINAL and name not in theme_names():
+        sys.exit(f"themer: no theme called {name!r}. Try: {', '.join([ORIGINAL, *theme_names()])}")
+    lock = Lock("switch")
+    if not lock.take():
+        return  # already switching
+    if get_state()["theme"] == name:
+        return
+    if anim:
+        try:
+            transition(name)
+        except Exception as e:  # noqa: BLE001 - the animation is optional, the switch is not
+            log(f"transition failed: {type(e).__name__}: {e}")
+        if get_state()["theme"] == name:
+            return
+    apply(name)
+
+
+# ---------------------------------------------------------------- picker
+def thumb(path, key):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    src = Path(path)
+    out = CACHE / f"{key}-{int(src.stat().st_mtime)}-{src.stat().st_size}.png"
+    if not out.exists():
+        from PIL import Image, ImageOps
+        im = Image.open(src)
+        im.draft("RGB", (960, 540))
+        ImageOps.fit(im.convert("RGB"), (640, 360), Image.LANCZOS).save(out)
+    return out
+
+
+def cards():
+    st = get_state()
+    snap = load_json(SNAP, {}) if st["theme"] != ORIGINAL else {}
+    w = snap.get("wallpaper")
+    if not w and WAYPAPER.exists():
+        m = re.search(r"^wallpaper\s*=\s*(.+)$", WAYPAPER.read_text(), re.M)
+        w = m[1].strip() if m else ""
+    out = [dict(id=ORIGINAL, name="Original", tag="your setup, untouched", wall=os.path.expanduser(w or ""),
+                accent="#cfdee9", dots=["#040408", "#56545e", "#5c708f", "#96b2cd", "#cfdee9"])]
+    for n in theme_names():
+        t = load_theme(n)
+        c = t["colors"]
+        out.append(dict(id=n, name=t["name"], tag=t["tagline"], wall=wallpaper_of(t, st), accent=c["accent"],
+                        dots=[c["surface2"], c["accent"], c["accent2"], c["green"], c["fg"]]))
+    return out
+
+
+def picker():
+    lock = Lock("picker")
+    if not lock.take():
+        try:
+            os.kill(lock.holder(), signal.SIGTERM)  # pressing the hotkey again closes it
+        except (OSError, ValueError):
+            pass
+        return None
+    Gtk, Gdk, GLib, LS = import_gtk()
+    active, items = get_state()["theme"], cards()
+    css, cols = [], 3 if len(items) <= 6 else 6
+    disp = Gdk.Display.get_default()
+    width = min(disp.get_monitor(i).get_geometry().width for i in range(disp.get_n_monitors()))
+    tw = min(320, int((width * .92 - 14 * (cols - 1)) / cols) - 20)
+    for i, c in enumerate(items):
+        try:
+            url = f'url("file://{thumb(c["wall"], c["id"])}")'
+        except OSError:
+            url = "none"
+        css.append(f"#thumb{i} {{ background-image: {url}; }}\n"
+                   f"#card{i}.sel {{ border-color: {c['accent']}; box-shadow: 0 0 26px alpha({c['accent']}, .35); }}\n"
+                   f"#card{i} .badge {{ color: {c['accent']}; }}\n"
+                   + "".join(f"#dot{i}_{j} {{ background-color: {d}; }}\n" for j, d in enumerate(c["dots"])))
+    base = """
+    window { background-color: rgba(5, 6, 10, .62); }
+    * { font-family: "Adwaita Sans", sans-serif; }
+    .title { font-size: 26px; font-weight: 700; color: #f4f5f8; }
+    .hint { font-size: 13px; color: #aab0bd; }
+    .card { background-color: rgba(18, 19, 25, .94); border: 2px solid rgba(255, 255, 255, .08); border-radius: 16px;
+            padding: 8px; transition: border-color 140ms ease, box-shadow 140ms ease; }
+    .thumb { border-radius: 10px; background-size: cover; background-position: center; background-color: #101116; }
+    .name { font-size: 16px; font-weight: 700; color: #f4f5f8; }
+    .tag, .badge { font-size: 12px; color: #aab0bd; }
+    .badge { font-weight: 700; }
+    .dot { border-radius: 99px; border: 1px solid rgba(255, 255, 255, .16); }
+    """
+    prov = Gtk.CssProvider()
+    prov.load_from_data((base + "".join(css)).encode())
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, 900)  # above ~/.config/gtk-3.0/gtk.css
+
+    win = layer_window(Gtk, LS, None, "themer-picker")
+    LS.set_keyboard_mode(win, LS.KeyboardMode.EXCLUSIVE)
+    win.set_app_paintable(False)
+    st = {"i": next((i for i, c in enumerate(items) if c["id"] == active), 0), "pick": None}
+    boxes = []
+
+    def styled(w, *cls, name=None):
+        for k in cls:
+            w.get_style_context().add_class(k)
+        if name:
+            w.set_name(name)
+        return w
+
+    def select(i):
+        st["i"] = i % len(items)
+        for j, b in enumerate(boxes):
+            (b.get_style_context().add_class if j == st["i"] else b.get_style_context().remove_class)("sel")
+
+    def close(pick=None):
+        st["pick"] = pick
+        win.hide()
+        disp.flush()
+        GLib.timeout_add(70, Gtk.main_quit)  # gone from the screen before the transition takes its picture
+
+    def key(_w, ev):
+        k, i, n = Gdk.keyval_name(ev.keyval), st["i"], len(items)
+        if k in ("Escape", "q"):
+            close()
+        elif k in ("Return", "KP_Enter", "space"):
+            close(items[i]["id"])
+        elif k in ("Right", "l", "Tab"):
+            select(i + 1)
+        elif k in ("Left", "h", "ISO_Left_Tab"):
+            select(i - 1)
+        elif k in ("Down", "j"):
+            select(min(i + cols, n - 1))
+        elif k in ("Up", "k"):
+            select(i - cols if i >= cols else i)
+        elif k and k.isdigit() and 1 <= int(k) <= n:
+            close(items[int(k) - 1]["id"])
+        return True
+
+    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=22, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+    outer.add(styled(Gtk.Label(label="Themes"), "title"))
+    grid = Gtk.Grid(row_spacing=14, column_spacing=14)
+    for i, c in enumerate(items):
+        eb = Gtk.EventBox(visible_window=False)
+        eb.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+        card = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8), "card", name=f"card{i}")
+        th = styled(Gtk.Box(), "thumb", name=f"thumb{i}")
+        th.set_size_request(tw, tw * 9 // 16)
+        row = Gtk.Box(spacing=5, margin_start=4, margin_end=4)
+        row.pack_start(styled(Gtk.Label(label=c["name"], xalign=0, ellipsize=3), "name"), True, True, 0)
+        for j in range(len(c["dots"])):
+            d = styled(Gtk.Box(valign=Gtk.Align.CENTER), "dot", name=f"dot{i}_{j}")
+            d.set_size_request(12, 12)
+            row.pack_start(d, False, False, 0)
+        row2 = Gtk.Box(margin_start=4, margin_end=4, margin_bottom=4)
+        row2.pack_start(styled(Gtk.Label(label=c["tag"], xalign=0, ellipsize=3), "tag"), True, True, 0)
+        row2.pack_start(styled(Gtk.Label(label="active" if c["id"] == active else str(i + 1) if i < 9 else ""),
+                               "badge" if c["id"] == active else "tag"), False, False, 0)
+        for x in (th, row, row2):
+            card.add(x)
+        eb.add(card)
+        eb.connect("motion-notify-event", lambda _w, _e, i=i: st["i"] != i and select(i))
+        eb.connect("button-release-event", lambda _w, _e, i=i: close(items[i]["id"]) or True)
+        grid.attach(eb, i % cols, i // cols, 1, 1)
+        boxes.append(card)
+    outer.add(grid)
+    outer.add(styled(Gtk.Label(label="arrows or mouse to choose   ·   1-9 to jump   ·   Enter to apply   ·   Esc to close"), "hint"))
+    win.add(outer)
+    win.connect("key-press-event", key)
+    win.connect("button-release-event", lambda *_: close())
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    select(st["i"])
+    win.show_all()
+    Gtk.main()
+    lock.f.close()
+    return st["pick"]
+
+
+# ---------------------------------------------------------------- commands
+def boot():
+    st = get_state()
+    if st["theme"] == ORIGINAL or not (CUR / "name").exists():
+        os.execvp("waypaper", ["waypaper", "--restore"])  # exactly what login did before themer
+    set_wallpaper(wallpaper_of(load_theme(st["theme"]), st), wait=8)
+
+
+def check():
+    bad = 0
+    for n in theme_names():
+        t = load_theme(n)
+        c = t["colors"]
+        problems = [] if Path(wallpaper_of(t)).is_file() else ["wallpaper missing"]
+        for a, b, lo in (("fg", "bg", 7), ("fg", "surface2", 6), ("dim", "surface", 4.5), ("muted", "bg", 3),
+                         ("accent", "bg", 4), ("red", "bg", 4), ("green", "bg", 4.5), ("blue", "bg", 4.5)):
+            if (k := contrast(c[a], c[b])) < lo:
+                problems.append(f"{a} on {b} is {k:.1f}, wants {lo}")
+        try:
+            for g in (gen_hypr, gen_kitty, gen_tmux, gen_nvim, gen_waybar, gen_wofi, gen_gtk3, gen_gtk4, gen_kde,
+                      gen_discord, gen_firefox, gen_vscode):
+                g(t)
+            tomllib.loads(gen_herdr(t))
+        except Exception as e:  # noqa: BLE001
+            problems.append(f"{type(e).__name__}: {e}")
+        print(f"{'ok ' if not problems else 'BAD'} {n}", *problems, sep="  ")
+        bad += bool(problems)
+    return bad
+
+
+def main():
+    args = [a for a in sys.argv[1:] if a != "--no-anim"]
+    anim = "--no-anim" not in sys.argv
+    cmd = args[0] if args else "pick"
+    if cmd == "pick":
+        choice = picker()
+        if choice:
+            switch(choice, anim)
+    elif cmd in ("next", "prev"):
+        names = [ORIGINAL, *theme_names()]
+        cur = get_state()["theme"]
+        i = names.index(cur) if cur in names else 0
+        switch(names[(i + (1 if cmd == "next" else -1)) % len(names)], anim)
+    elif cmd == "set" and len(args) == 2:
+        switch(args[1], anim)
+    elif cmd == ORIGINAL:
+        switch(ORIGINAL, anim)
+    elif cmd == "_apply" and len(args) == 2:
+        apply(args[1])
+    elif cmd == "wallpaper" and len(args) == 2:
+        st = get_state()
+        p = os.path.realpath(os.path.expanduser(args[1]))
+        if st["theme"] != ORIGINAL and os.path.isfile(p):
+            st["wallpapers"][st["theme"]] = p
+            put_state(st)
+    elif cmd == "boot":
+        boot()
+    elif cmd == "list":
+        cur = get_state()["theme"]
+        for n in [ORIGINAL, *theme_names()]:
+            print("*" if n == cur else " ", n)
+    elif cmd == "status":
+        print(get_state()["theme"])
+    elif cmd == "check":
+        sys.exit(check())
+    else:
+        print(__doc__)
+        sys.exit(0 if cmd in ("help", "-h", "--help") else 2)
+
+
+if __name__ == "__main__":
+    main()

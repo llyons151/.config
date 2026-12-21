@@ -1,0 +1,37 @@
+name = "Nord"
+tagline = "A world breaking apart in frost"
+order = 6
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#2e3440"
+surface = "#272c36"
+surface2 = "#3b4252"
+border = "#4c566a"
+fg = "#e5e9f0"
+dim = "#c0c8d6"
+muted = "#8590a6"
+accent = "#88c0d0"
+accent2 = "#d08770"
+red = "#d9808a"
+green = "#a3be8c"
+yellow = "#ebcb8b"
+blue = "#8fb0d0"
+magenta = "#b48ead"
+cyan = "#8fbcbb"
+[hypr]
+gaps_in = 5
+gaps_out = 12
+border_size = 2
+border = ["#88c0d0", "#81a1c1"]
+rounding = 8
+shadow_range = 24
+shadow = "00000088"
+blur = 8
+[bar]
+height = 36
+margin = [0, 0]
+[kitty]
+opacity = 0.88
+[gtk]
+accent = "teal"
+icons = "Papirus-Dark"

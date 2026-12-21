@@ -1,0 +1,38 @@
+name = "Synthwave"
+tagline = "Walk into the pink light"
+order = 11
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#1a1130"
+surface = "#140c26"
+surface2 = "#2a1b4a"
+border = "#4b3575"
+fg = "#f5e9ff"
+dim = "#c4b2e0"
+muted = "#8a78b0"
+accent = "#ff5fc8"
+accent2 = "#36e6f8"
+red = "#ff6b81"
+green = "#72f1b8"
+yellow = "#fede5d"
+blue = "#6fa8ff"
+magenta = "#c792ff"
+cyan = "#36e6f8"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#ff5fc8", "#36e6f8"]
+rounding = 14
+shadow_range = 24
+shadow = "ff5fc833"
+blur = 10
+[bar]
+height = 38
+margin = [10, 14]
+workspaces = { default = "\uf111", active = "\uf005", urgent = "\uf005" }
+[kitty]
+opacity = 0.76
+[gtk]
+accent = "pink"
+icons = "Papirus-Dark"

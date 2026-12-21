@@ -22,3 +22,8 @@
 
 !cava/
 !cava/**
+
+!themer/
+!themer/**
+themer/current/
+themer/themes/*/wallpaper.*

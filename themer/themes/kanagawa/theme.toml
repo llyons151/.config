@@ -1,0 +1,38 @@
+name = "Kanagawa"
+tagline = "Rain on the shrine, lanterns afloat"
+order = 8
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#1f1f28"
+surface = "#181820"
+surface2 = "#2a2a37"
+border = "#54546d"
+fg = "#dcd7ba"
+dim = "#c8c093"
+muted = "#858475"
+accent = "#7e9cd8"
+accent2 = "#e6c384"
+red = "#e87078"
+green = "#98bb6c"
+yellow = "#e6c384"
+blue = "#7e9cd8"
+magenta = "#a292c8"
+cyan = "#7aa89f"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#7e9cd8", "#7fb4ca"]
+rounding = 6
+shadow_range = 24
+shadow = "00000088"
+blur = 8
+[bar]
+height = 38
+margin = [10, 14]
+workspaces = { default = "\uf043", active = "\uf043", urgent = "\uf043" }
+[kitty]
+opacity = 0.84
+[gtk]
+accent = "blue"
+icons = "Papirus-Dark"

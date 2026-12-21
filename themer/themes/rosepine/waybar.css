@@ -1,0 +1,17 @@
+
+/* quiet capsules, one rose highlight */
+#workspaces, #window, .modules-center, .modules-right { background-color: alpha(@bg, 0.90); border-radius: 19px; }
+#workspaces { padding: 0 8px; }
+#workspaces button { padding: 0 5px; min-width: 0.8rem; }
+#workspaces button label { font-size: 11px; color: @border; }
+#workspaces button:hover label { color: @accent; }
+#workspaces button.active label { color: @accent2; font-size: 14px; }
+#window { margin-left: 8px; padding: 0 16px; }
+window#waybar.empty #window { background-color: transparent; }
+.modules-center { padding: 0 8px; }
+#clock.simpleclock { background-color: transparent; color: @accent; font-weight: 800; }
+.modules-right { padding-left: 8px; }
+#mpris, #mpris.playing { color: @magenta; }
+#memory, #pulseaudio, #battery, #battery.charging, #battery.plugged { color: @dim; }
+#clock { background-color: @accent; color: @bg; font-weight: 700; border-radius: 19px; padding: 0 16px; margin-left: 6px; }
+tooltip { border-radius: 14px; }

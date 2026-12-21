@@ -1,0 +1,35 @@
+
+/* Shared by every theme. Shapes live in each theme's waybar.css. */
+* {
+  min-height: 0; min-width: 0;
+  font-family: "JetBrainsMono NFP", "JetBrainsMono Nerd Font", monospace;
+  font-size: 13px; font-weight: 600;
+  color: @fg;
+}
+window#waybar { background-color: transparent; border: none; }
+#workspaces { padding: 0; background: transparent; }
+#workspaces button {
+  min-width: 1.4rem; padding: 0 0.5rem; margin: 0;
+  border: none; border-radius: 0; box-shadow: none; text-shadow: none;
+  background: transparent; color: @dim;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+#workspaces button label { color: inherit; }
+#workspaces button:hover { background: transparent; box-shadow: none; color: @fg; }
+#workspaces button.urgent { color: @red; }
+#window { padding: 0 0.7rem; color: @dim; font-weight: 500; }
+#clock { padding: 0 0.7rem; }
+#pulseaudio, #memory, #mpris, #battery, #custom-opensky { padding: 0 0.6rem; }
+#mpris { color: @dim; font-weight: 500; }
+#mpris.playing { color: @accent; }
+#pulseaudio.muted { color: @muted; }
+#memory.warning, #battery.warning { color: @yellow; }
+#memory.critical, #battery.critical { color: @red; }
+#battery.charging, #battery.plugged { color: @green; }
+#custom-sep { padding: 0 0.15rem; color: @border; font-weight: 400; }
+#custom-opensky { color: @muted; transition: color 160ms ease; }
+#custom-opensky:hover, #custom-opensky.idle { color: @fg; }
+#custom-opensky.open { color: @accent; }
+#custom-opensky.active { color: @accent2; }
+tooltip { background-color: @surface; border: 1px solid @border; border-radius: 6px; padding: 4px; }
+tooltip label { color: @fg; }

@@ -1,0 +1,38 @@
+name = "Ayu"
+tagline = "A burning moon in the dark"
+order = 13
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#0b0e14"
+surface = "#11151c"
+surface2 = "#1e232e"
+border = "#353c4a"
+fg = "#dcd8cc"
+dim = "#a6a9ad"
+muted = "#6f7785"
+accent = "#ffb454"
+accent2 = "#ff8f40"
+red = "#f07178"
+green = "#aad94c"
+yellow = "#ffcf70"
+blue = "#59c2ff"
+magenta = "#d2a6ff"
+cyan = "#95e6cb"
+[hypr]
+gaps_in = 6
+gaps_out = 15
+border_size = 2
+border = ["#ffb454", "#ff8f40"]
+rounding = 16
+shadow_range = 24
+shadow = "00000088"
+blur = 8
+[bar]
+height = 36
+margin = [12, 16]
+workspaces = { default = "\uf186", active = "\uf185", urgent = "\uf185" }
+[kitty]
+opacity = 0.78
+[gtk]
+accent = "yellow"
+icons = "Papirus-Dark"

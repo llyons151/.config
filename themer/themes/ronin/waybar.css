@@ -1,0 +1,16 @@
+
+/* blade-cut segments, each with a red edge */
+#workspaces, #window, #clock, #mpris, #memory, #pulseaudio, #battery { background-color: @bg; border-left: 4px solid @accent; margin: 0 6px 0 0; padding: 0 13px; border-radius: 2px; }
+#workspaces { padding: 0; }
+#workspaces button { padding: 0 11px; }
+#workspaces button:hover { background-color: @surface2; }
+#workspaces button.active { background-color: @accent; }
+#workspaces button.active label { color: @surface; font-weight: 900; }
+window#waybar.empty #window { background-color: transparent; border-color: transparent; }
+#clock.simpleclock { color: @accent; font-weight: 900; }
+#custom-opensky { background-color: @bg; border-radius: 2px; color: @dim; }
+#mpris, #memory, #pulseaudio, #battery { border-left-color: @accent2; }
+#mpris, #mpris.playing { color: @accent2; }
+#pulseaudio { color: @blue; } #battery { color: @green; }
+#clock { margin-right: 0; }
+tooltip { border-radius: 2px; border-color: @accent; }

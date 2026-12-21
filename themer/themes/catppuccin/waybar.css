@@ -1,0 +1,20 @@
+
+/* one pill per module, each with its own pastel */
+#workspaces, #window, #clock, #mpris, #memory, #pulseaudio, #battery, #custom-opensky {
+  background-color: @bg; border-radius: 18px; margin: 0 4px 0 0; padding: 0 14px;
+}
+#workspaces { padding: 0 6px; }
+#workspaces button { padding: 0 6px; min-width: 0.6rem; }
+#workspaces button label { font-size: 9px; color: @border; }
+#workspaces button:hover label { color: @dim; }
+#workspaces button.active { min-width: 1.6rem; margin: 11px 5px; border-radius: 10px; background-color: @accent; }
+#workspaces button.active label { color: transparent; }
+window#waybar.empty #window { background-color: transparent; }
+#clock.simpleclock { color: @accent; font-weight: 800; }
+#mpris, #mpris.playing { color: @green; }
+#memory { color: @accent2; }
+#pulseaudio { color: @blue; }
+#battery { color: @yellow; }
+#clock { color: @accent; margin-right: 0; }
+#custom-opensky { margin-left: 2px; }
+tooltip { border-radius: 14px; }

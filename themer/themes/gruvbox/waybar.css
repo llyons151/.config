@@ -1,0 +1,17 @@
+
+/* flat retro status line: solid colour blocks, no curves */
+window#waybar { background-color: @bg; border-bottom: 3px solid @surface2; }
+#workspaces button { padding: 0 11px; color: @dim; }
+#workspaces button:hover { background-color: @surface2; }
+#workspaces button.active { background-color: @accent; }
+#workspaces button.active label { color: @surface; font-weight: 800; }
+#window { padding: 0 14px; color: @dim; }
+#clock, #mpris, #memory, #pulseaudio, #battery { padding: 0 14px; }
+#clock.simpleclock { background-color: @surface2; color: @yellow; font-weight: 800; padding: 0 20px; }
+#mpris, #mpris.playing { color: @cyan; }
+#memory { background-color: @surface2; color: @fg; }
+#pulseaudio { background-color: @blue; color: @surface; }
+#battery, #battery.charging, #battery.plugged { background-color: @green; color: @surface; }
+#battery.warning, #battery.critical { background-color: @red; color: @surface; }
+#clock { background-color: @yellow; color: @surface; font-weight: 700; }
+tooltip { border-radius: 0; border: 2px solid @accent; }

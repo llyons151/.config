@@ -1,0 +1,37 @@
+name = "Tokyo Night"
+tagline = "Stars over burning peaks"
+order = 4
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#1a1b26"
+surface = "#16161e"
+surface2 = "#292e42"
+border = "#3b4261"
+fg = "#c0caf5"
+dim = "#a9b1d6"
+muted = "#737aa2"
+accent = "#7aa2f7"
+accent2 = "#ff9e64"
+red = "#f7768e"
+green = "#9ece6a"
+yellow = "#e0af68"
+blue = "#7aa2f7"
+magenta = "#bb9af7"
+cyan = "#7dcfff"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#7aa2f7", "#bb9af7"]
+rounding = 12
+shadow_range = 26
+shadow = "0c0e1499"
+blur = 10
+[bar]
+height = 38
+margin = [10, 14]
+[kitty]
+opacity = 0.78
+[gtk]
+accent = "blue"
+icons = "Papirus-Dark"

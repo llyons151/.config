@@ -127,3 +127,10 @@ kitty_toggle_opacity() {
 export LANG=en_US.UTF-8
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/.npm-global/bin:$PATH"
+
+# >>> Codex installer >>>
+export PATH="/home/mokey/.local/bin:$PATH"
+# <<< Codex installer <<<
+
+# railway CLI
+[ -f "$HOME/.railway/env" ] && . "$HOME/.railway/env"

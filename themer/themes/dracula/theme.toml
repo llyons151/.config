@@ -1,0 +1,37 @@
+name = "Dracula"
+tagline = "Violet dusk over a pixel city"
+order = 7
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#282a36"
+surface = "#21222c"
+surface2 = "#383a4c"
+border = "#44475a"
+fg = "#f8f8f2"
+dim = "#c3c6da"
+muted = "#8490bd"
+accent = "#bd93f9"
+accent2 = "#ff79c6"
+red = "#ff6e6e"
+green = "#50fa7b"
+yellow = "#f1fa8c"
+blue = "#9fb4ff"
+magenta = "#ff79c6"
+cyan = "#8be9fd"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#bd93f9", "#ff79c6"]
+rounding = 12
+shadow_range = 24
+shadow = "00000088"
+blur = 8
+[bar]
+height = 36
+margin = [10, 14]
+[kitty]
+opacity = 0.88
+[gtk]
+accent = "purple"
+icons = "Papirus-Dark"

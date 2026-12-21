@@ -1,0 +1,38 @@
+name = "Everforest"
+tagline = "Mossy roots and bellflowers"
+order = 3
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#272e33"
+surface = "#1e2326"
+surface2 = "#374145"
+border = "#4f5b58"
+fg = "#d3c6aa"
+dim = "#a9b0a0"
+muted = "#859289"
+accent = "#a7c080"
+accent2 = "#e69875"
+red = "#e67e80"
+green = "#a7c080"
+yellow = "#dbbc7f"
+blue = "#7fbbb3"
+magenta = "#d699b6"
+cyan = "#83c092"
+[hypr]
+gaps_in = 6
+gaps_out = 14
+border_size = 2
+border = ["#a7c080", "#83c092"]
+rounding = 10
+shadow_range = 20
+shadow = "1e2326aa"
+blur = 7
+[bar]
+height = 40
+margin = [12, 14]
+workspaces = { default = "\uf06c", active = "\uf1bb", urgent = "\uf1bb" }
+[kitty]
+opacity = 0.92
+[gtk]
+accent = "green"
+icons = "Papirus-Dark"

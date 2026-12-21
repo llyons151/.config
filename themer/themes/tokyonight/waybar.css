@@ -1,0 +1,16 @@
+
+/* three blurred glass islands */
+.modules-left, .modules-center, .modules-right {
+  background-color: alpha(@bg, 0.72); border: 1px solid alpha(@magenta, 0.28); border-radius: 13px; padding: 0 6px;
+}
+#workspaces button { margin: 6px 2px; padding: 0 9px; min-width: 0.8rem; border-radius: 8px; color: @muted; }
+#workspaces button:hover { background-color: alpha(@accent, 0.15); }
+#workspaces button.active { background-color: alpha(@accent, 0.22); }
+#workspaces button.active label { color: @accent; font-weight: 800; }
+#clock.simpleclock { color: @fg; font-weight: 800; }
+#mpris, #mpris.playing { color: @green; }
+#memory { color: @magenta; }
+#pulseaudio { color: @cyan; }
+#battery { color: @accent2; }
+#clock { color: @accent; }
+tooltip { border-radius: 12px; }

@@ -1,0 +1,37 @@
+name = "Horizon"
+tagline = "Desert arch at golden hour"
+order = 15
+wallpaper = "wallpaper.jpg"
+[colors]
+bg = "#1c1e26"
+surface = "#16181f"
+surface2 = "#2c2f3d"
+border = "#464a5e"
+fg = "#f0e4df"
+dim = "#c3b8ba"
+muted = "#868092"
+accent = "#fab795"
+accent2 = "#e95678"
+red = "#f0708a"
+green = "#59d6a4"
+yellow = "#fac29a"
+blue = "#6fb5e6"
+magenta = "#c68adf"
+cyan = "#59e1e3"
+[hypr]
+gaps_in = 6
+gaps_out = 15
+border_size = 2
+border = ["#fab795", "#e95678", "#b877db"]
+rounding = 16
+shadow_range = 24
+shadow = "00000088"
+blur = 8
+[bar]
+height = 38
+margin = [11, 15]
+[kitty]
+opacity = 0.86
+[gtk]
+accent = "orange"
+icons = "Papirus-Dark"

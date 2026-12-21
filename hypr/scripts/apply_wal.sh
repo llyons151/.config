@@ -16,6 +16,12 @@ if [ ! -f "$WALL" ]; then
   exit 1
 fi
 
+# themer: while a theme is active, a wallpaper picked in waypaper belongs to that theme
+# and keeps its colors. With no theme active this is skipped.
+if [ -f "$HOME/.config/themer/current/name" ]; then
+  exec "$HOME/.local/bin/themer" wallpaper "$WALL"
+fi
+
 WAYBAR_COLORS="$HOME/.cache/wal/colors-waybar.css"
 
 # pywal can exit non-zero on harmless ImageMagick deprecation warnings,
@@ -61,14 +67,14 @@ hyprctl reload >/dev/null 2>&1 || true
 # the bar/border state matches /tmp/hypr_focus_mode.
 FOCUS_FILE="/tmp/hypr_focus_mode"
 if [ -f "$FOCUS_FILE" ]; then
-  hyprctl --batch "keyword general:gaps_in 0 ; keyword general:gaps_out 0 ; keyword general:border_size 0" >/dev/null 2>&1 || true
+  hyprctl eval "hl.config({ general = { gaps_in = 0, gaps_out = 0, border_size = 0 } })" >/dev/null 2>&1 || true
 fi
 
 # Hot-reload waybar in place; SIGUSR2 makes waybar re-read config and CSS
 # without exiting, which avoids the race we used to hit with pkill+sleep+launch.
 # If waybar isn't running yet (e.g. very early at login), launch it.
-if ! pkill -USR2 -x waybar 2>/dev/null; then
-  nohup waybar >/dev/null 2>&1 &
+if ! pkill -USR2 -x 'waybar|waybar-real' 2>/dev/null; then
+  nohup "$HOME/.local/opt/waybar-0.16/bin/waybar" >/dev/null 2>&1 &
   disown
 fi
 
@@ -80,8 +86,8 @@ sleep 0.1
 waybar_mapped() { hyprctl layers -j 2>/dev/null | grep -q '"namespace": "waybar"'; }
 if [ -f "$FOCUS_FILE" ]; then
   # Should be hidden. If currently visible, toggle once.
-  waybar_mapped && pkill -USR1 -x waybar 2>/dev/null || true
+  waybar_mapped && pkill -USR1 -x 'waybar|waybar-real' 2>/dev/null || true
 else
   # Should be visible. If currently hidden, toggle once.
-  waybar_mapped || pkill -USR1 -x waybar 2>/dev/null || true
+  waybar_mapped || pkill -USR1 -x 'waybar|waybar-real' 2>/dev/null || true
 fi

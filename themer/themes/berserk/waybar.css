@@ -1,0 +1,12 @@
+
+/* manga panel: black gutter, inverted active cell */
+window#waybar { background-color: @bg; border-bottom: 1px solid @fg; }
+#workspaces button { padding: 0 12px; }
+#workspaces button:hover { background-color: @surface2; }
+#workspaces button.active { background-color: @fg; }
+#workspaces button.active label { color: @bg; font-weight: 900; }
+#window { font-style: italic; }
+#clock.simpleclock { background-color: @accent; color: @bg; font-weight: 900; padding: 0 22px; }
+#mpris, #mpris.playing, #memory, #pulseaudio, #battery, #battery.charging, #battery.plugged, #clock { color: @fg; border-left: 1px solid @border; padding: 0 14px; }
+#clock.simpleclock { border: none; color: @bg; }
+tooltip { border-radius: 0; border-color: @fg; }

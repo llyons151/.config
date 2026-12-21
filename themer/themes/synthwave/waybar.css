@@ -1,0 +1,12 @@
+
+/* neon-tube glass: pink on the left, cyan on the right */
+.modules-left, .modules-center, .modules-right { background-color: alpha(@bg, 0.70); border-radius: 19px; padding: 0 8px; border: 2px solid @accent; }
+.modules-center { border-color: @magenta; }
+.modules-right { border-color: @accent2; }
+#workspaces button { padding: 0 5px; min-width: 0.7rem; }
+#workspaces button label { font-size: 10px; color: @border; }
+#workspaces button.active label { font-size: 15px; color: @accent; }
+#clock.simpleclock { color: @yellow; font-weight: 800; letter-spacing: 1px; }
+#mpris, #mpris.playing { color: @green; }
+#memory { color: @accent; } #pulseaudio { color: @magenta; } #battery { color: @green; } #clock { color: @accent2; }
+tooltip { border-radius: 14px; border-color: @accent; }

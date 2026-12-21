@@ -1,0 +1,37 @@
+name = "Berserk"
+tagline = "Ink, bone and one red mark"
+order = 12
+wallpaper = "wallpaper.png"
+[colors]
+bg = "#0a0a0a"
+surface = "#111111"
+surface2 = "#222222"
+border = "#3d3d3d"
+fg = "#ededed"
+dim = "#b4b4b4"
+muted = "#7d7d7d"
+accent = "#e5484d"
+accent2 = "#f5f5f5"
+red = "#e5484d"
+green = "#b9c2b0"
+yellow = "#d9cba3"
+blue = "#a9b6c6"
+magenta = "#c4b0bf"
+cyan = "#aebfbd"
+[hypr]
+gaps_in = 4
+gaps_out = 10
+border_size = 1
+border = ["#ededed", "#ededed"]
+rounding = 0
+shadow_range = 24
+shadow = "00000088"
+blur = 8
+[bar]
+height = 34
+margin = [0, 0]
+[kitty]
+opacity = 0.8
+[gtk]
+accent = "red"
+icons = "Papirus-Dark"
